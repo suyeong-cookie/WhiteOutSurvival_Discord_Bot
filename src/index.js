@@ -14,7 +14,10 @@ const open = env => env.STORE.get(env.STORE.idFromName('main'));
 
 export default {
   async fetch(req, env, ctx) {
-    if (req.method !== 'POST') return new Response('wos-discord-bot');
+    if (req.method !== 'POST') { // 봇 주소를 열면 기프트 코드를 마지막으로 읽은 시각이 보인다
+      const read = (await open(env).get('gifts'))?.read || {};
+      return new Response(['wos-discord-bot', ...Object.entries(read).map(([name, at]) => `gift ${name} ${new Date(at * 1000).toISOString()}`)].join('\n'));
+    }
     const body = await req.text();
     if (!await signed(req, body, env.PUBLIC_KEY)) return new Response('bad signature', { status: 401 });
     const i = JSON.parse(body);

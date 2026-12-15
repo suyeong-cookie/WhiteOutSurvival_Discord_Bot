@@ -91,5 +91,7 @@
  "apply": "Requiere aprobación",
  "minF": "Horno mínimo",
  "minP": "Poder mínimo",
- "anyLang": "Todos los idiomas"
+ "anyLang": "Todos los idiomas",
+ "gift": "Nuevo código de regalo",
+ "giftUse": "Introduce tu ID de Jugador y el código en el [centro de códigos de regalo]({url}). Las recompensas llegan al correo del juego."
 }

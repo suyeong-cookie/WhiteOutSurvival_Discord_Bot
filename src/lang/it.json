@@ -91,5 +91,7 @@
  "apply": "Serve approvazione",
  "minF": "Fornace minima",
  "minP": "Potenza minima",
- "anyLang": "Tutte le lingue"
+ "anyLang": "Tutte le lingue",
+ "gift": "Nuovo codice regalo",
+ "giftUse": "Inserisci il tuo ID Giocatore e il codice nel [Centro codici regalo]({url}). Le ricompense arrivano nella posta di gioco."
 }

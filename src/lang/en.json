@@ -91,5 +91,7 @@
  "apply": "Approval needed",
  "minF": "Minimum furnace",
  "minP": "Minimum power",
- "anyLang": "All languages"
+ "anyLang": "All languages",
+ "gift": "New gift code",
+ "giftUse": "Enter your Player ID and the code at the [Gift Code Center]({url}). Rewards arrive in your in-game mail."
 }

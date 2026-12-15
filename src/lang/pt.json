@@ -91,5 +91,7 @@
  "apply": "Precisa de aprovação",
  "minF": "Fornalha mínima",
  "minP": "Poder mínimo",
- "anyLang": "Todos os idiomas"
+ "anyLang": "Todos os idiomas",
+ "gift": "Novo código de presente",
+ "giftUse": "Insira seu ID do Jogador e o código na [central de códigos de presente]({url}). As recompensas chegam pelo correio do jogo."
 }

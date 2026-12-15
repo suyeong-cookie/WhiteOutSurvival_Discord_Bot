@@ -91,5 +91,7 @@
  "apply": "Perlu persetujuan",
  "minF": "Tungku minimum",
  "minP": "Kekuatan minimum",
- "anyLang": "Semua bahasa"
+ "anyLang": "Semua bahasa",
+ "gift": "Kode hadiah baru",
+ "giftUse": "Masukkan ID Pemain dan kodenya di [Pusat Kode Hadiah]({url}). Hadiah dikirim ke surat dalam game."
 }

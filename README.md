@@ -2,13 +2,13 @@
 
 <h1 align="center">화이트아웃 서바이벌 왕국 알림 봇</h1>
 
-<p align="center">왕국에 누가 들어오고 나갔는지, 곰 사냥이 언제 시작하는지 디스코드 채널에 알려 줍니다.</p>
+<p align="center">왕국에 누가 들어오고 나갔는지, 곰 사냥이 언제 시작하는지, 새 기프트 코드가 나왔는지 디스코드 채널에 알려 줍니다.</p>
 
 <p align="center">
   <a href="https://discord.com/oauth2/authorize?client_id=1582252126254534668&scope=bot+applications.commands&permissions=19456"><img src="https://img.shields.io/badge/디스코드에%20봇%20초대하기-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="디스코드에 봇 초대하기" height="42"></a>
 </p>
 
-## 🔔 알림 네 가지
+## 🔔 알림 다섯 가지
 
 | 알림 | 내용 |
 |---|---|
@@ -16,8 +16,9 @@
 | 📈 **전투력 급상승** | 왕국 상위권에서 하루 만에 전투력이 크게 오른 유저 |
 | 🐻 **곰 사냥** | 고른 연맹의 곰 사냥이 시작되기 30분 전 |
 | ⚔️ **SvS 상대** | 상대 왕국이 정해지면 두 왕국의 전투력과 지난 왕성 전투 결과 비교 |
+| 🎁 **새 기프트 코드** | 새로 나온 코드와 교환소 링크. 알림을 켜 두면 자동으로 올라옵니다 |
 
-<p align="center"><img src="docs/alerts.png" alt="알림 예시: 곰 사냥, 들어온 유저와 나간 유저, 전투력 급상승, SvS 상대 비교" width="100%"></p>
+<p align="center"><img src="docs/alerts.png" alt="알림 예시: 곰 사냥, 들어온 유저와 나간 유저, 새 기프트 코드, 전투력 급상승, SvS 상대 비교" width="100%"></p>
 
 ## 🌐 16개 언어
 
@@ -76,4 +77,4 @@
 
 문의: [didtndud2000@naver.com](mailto:didtndud2000@naver.com)
 
-데이터 출처: [api.whiteoutstats.com](https://api.whiteoutstats.com/). 게임사와 관련 없는 비공식 유저 프로젝트이며, 게임 이미지의 권리는 Century Games에 있습니다.
+데이터 출처: [api.whiteoutstats.com](https://api.whiteoutstats.com/), 기프트 코드는 [화이트아웃 서바이벌 위키](https://whiteoutsurvival.wiki/article/ko/giftcodes-2)와 [wosgiftcodes.com](https://wosgiftcodes.com/). 게임사와 관련 없는 비공식 유저 프로젝트이며, 게임 이미지의 권리는 Century Games에 있습니다.

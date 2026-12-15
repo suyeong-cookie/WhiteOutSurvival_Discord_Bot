@@ -91,5 +91,7 @@
  "apply": "Approbation requise",
  "minF": "Fournaise minimale",
  "minP": "Puissance minimale",
- "anyLang": "Toutes les langues"
+ "anyLang": "Toutes les langues",
+ "gift": "Nouveau code cadeau",
+ "giftUse": "Saisissez votre ID joueur et le code dans le [Centre Code Cadeau]({url}). Les récompenses arrivent dans votre courrier en jeu."
 }

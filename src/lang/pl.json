@@ -91,5 +91,7 @@
  "apply": "Wymaga zgody",
  "minF": "Minimalny piec",
  "minP": "Minimalna siła",
- "anyLang": "Wszystkie języki"
+ "anyLang": "Wszystkie języki",
+ "gift": "Nowy kod podarunkowy",
+ "giftUse": "Wpisz swój ID gracza i kod w [Centrum kodów podarunkowych]({url}). Nagrody przyjdą pocztą w grze."
 }

@@ -27,6 +27,13 @@ async function head(res) {
 // 원본 지도 자료에서 연맹과 사냥 함정만 남긴다. a: [연맹 ID, 태그, 이름], t: [x, y, 연맹 순번, 함정 종류, 지난 사냥, 다음 사냥]
 const layer = j => j?.ts && j.t ? { ts: j.ts, a: j.a.map(a => [a[0], a[1], a[4]]), t: j.t.map(r => [r[0], r[1], r[2], r[3], r[5], r[8]]) } : null;
 
+// 새 기프트 코드를 읽는 곳 두 군데. 한쪽이 멈추거나 늦어도 다른 쪽에서 찾는다
+const CODE = /^[\w+.-]{3,30}$/, pick = (html, re) => [...html.matchAll(re)].map(m => m[1].trim()).filter(c => CODE.test(c));
+export const GIFTS = {
+  wiki: ['https://whiteoutsurvival.wiki/article/en/giftcodes-2', s => pick(s.match(/<ul class="gift-code-list">.*?<\/ul>/s)?.[0] || '', /class="article-copyable">([^<]*)</g)],
+  rss: ['https://wosgiftcodes.com/rss.php', s => pick(s, /<item>\s*<title>([^<]*)</g)],
+};
+
 export function source(env) {
   const saved = new Map(), once = (url, ttl, parse) => saved.get(url) || saved.set(url, json(env, url, ttl, parse)).get(url);
   const site = env.SITE_DATA || PAGE + 'data/', stats = env.STATS_API || 'https://whiteoutstats.com/api/';
@@ -40,6 +47,7 @@ export function source(env) {
     // 연맹의 날짜별 전투력과 인원(사이트가 날마다 쌓는 기록), 모집 정보. 없으면 빼고 보여 준다
     daily: kid => once(`${site}ally/${kid}.json`, 300).catch(() => null),
     recruit: aid => once(`${stats}alliances/${aid}`, 3600, head).catch(() => null),
+    gifts: name => once(env['GIFT_' + name.toUpperCase()] || GIFTS[name][0], 600, async res => GIFTS[name][1](await res.text())),
     kingdom: kid => once(`${stats}kingdoms/${kid}`, 900), // SvS 상대와 왕국 전력 (호출 한도 없는 공개 주소)
   };
 }

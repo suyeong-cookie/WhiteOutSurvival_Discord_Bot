@@ -91,5 +91,7 @@
  "apply": "Onay gerekli",
  "minF": "En düşük fırın",
  "minP": "En düşük güç",
- "anyLang": "Tüm diller"
+ "anyLang": "Tüm diller",
+ "gift": "Yeni hediye kodu",
+ "giftUse": "[Hediye Kodu Merkezi]({url}) sayfasında Oyuncu ID’ni ve kodu gir. Ödüller oyun içi postana gelir."
 }

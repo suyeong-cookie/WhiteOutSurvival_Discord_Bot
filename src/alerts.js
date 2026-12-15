@@ -6,7 +6,7 @@ const DAY = 86400, CYCLE = 2 * DAY; // 곰 사냥은 이틀에 한 번
 const LEAD = 30 * 60;               // 곰 사냥 30분 전에 알린다
 const TOP = 30, SHOWN = 15;         // 전투력은 상위 30명, 이름은 한 번에 15명까지
 const TRAP = { 4: 1, 19: 2 };       // 데이터의 함정 번호 → 게임의 사냥 함정 1, 2
-const ICE = 0x4aa3df, UP = 0x3fa06a, BEAR = 0xe8a23a, WAR = 0xd9363c;
+const ICE = 0x4aa3df, UP = 0x3fa06a, BEAR = 0xe8a23a, WAR = 0xd9363c, GIFT = 0x9b59d0;
 
 export const day = (now, ago = 0) => new Date((now - ago * DAY) * 1000).toISOString().slice(0, 10);
 // 닉네임에 든 기호가 굵은 글씨나 링크로 바뀌지 않게 하고, 아랍어 이름이 줄 순서를 뒤집지 않게 감싼다
@@ -73,6 +73,13 @@ export const soon = (list, now) => list.filter(b => b.at - now > 0 && b.at - now
 export const bearEmbed = (lang, kid, b) => ({
   title: '🐻 ' + t(lang, 'bear', { tag: b.tag, n: b.trap }), color: BEAR,
   description: [t(lang, 'start', { t: when(b.at) }), `#${kid}`, ...(b.guess ? [t(lang, 'guess')] : [])].join('\n'),
+});
+
+// ── 새 기프트 코드 ──
+const REDEEM = 'https://wos-giftcode.centurygame.com/'; // 게임 공식 교환소
+export const giftEmbed = (lang, codes) => ({
+  title: '🎁 ' + t(lang, 'gift'), url: REDEEM, color: GIFT,
+  description: [...codes.map(c => '```\n' + c + '\n```'), t(lang, 'giftUse', { url: REDEEM })].join('\n'),
 });
 
 // ── SvS 상대 비교 ──

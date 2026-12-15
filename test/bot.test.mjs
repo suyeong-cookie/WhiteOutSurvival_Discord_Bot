@@ -30,7 +30,7 @@ const page = (season, opp) => ({ kvk_matchup: { season, bye: false, war_start: '
 function world({ post } = {}) {
   const w = { calls: 0, data: { 'track/3741': track(), 'track/3730': { ...track(), in: [], out: [], p: {} }, 'terr/3741': terr(), 'terr/3730': null, 'kingdoms/3741': page(47, 3729), 'kingdoms/3730': null, 'kingdoms/3729': page(47, 3741), 'kingdoms/3800': page(48, 3741) }, sent: [], map: new Map() };
   w.store = { get: async k => clone(w.map.get(k)), put: async (k, v) => void w.map.set(k, clone(v)), drop: async ks => ks.forEach(k => w.map.delete(k)), list: async p => clone([...w.map].filter(([k]) => k.startsWith(p))) };
-  w.env = { JUMP: '2', DISCORD_TOKEN: 't', DISCORD_API: 'http://d', SITE_DATA: 'http://s/', STATS_API: 'http://s/' };
+  w.env = { JUMP: '2', DISCORD_TOKEN: 't', DISCORD_API: 'http://d', SITE_DATA: 'http://s/', STATS_API: 'http://s/', GIFT_WIKI: 'http://wiki', GIFT_RSS: 'http://rss' };
   globalThis.fetch = async (url, o = {}) => {
     w.calls++;
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
@@ -38,6 +38,12 @@ function world({ post } = {}) {
     if (q) { const d = w.data[q[1] ? 'list/' + q[1] : 'cities/' + q[2]]; return d === 'down' ? new Response('', { status: 503 }) : d ? Response.json(d) : new Response('', { status: 404 }); }
     const al = url.match(/\/alliances\/(\d+)$/)?.[1]; // 연맹 상세는 연맹원까지 1.5MB 라서 앞부분만 읽어야 한다
     if (al) { const d = w.data['detail/' + al]; return d ? new Response(`{"ok": true, "alliance": ${JSON.stringify(d)}, "members": [${'{"a":1},'.repeat(5e5)} 끊긴 자료`) : new Response('', { status: 404 }); }
+    if (url.startsWith('http://wiki') || url.startsWith('http://rss')) { // 기프트 코드. 시험에서 정하지 않으면 코드가 없는 날
+      const c = w[url.slice(7)] ?? [];
+      if (c === 'down') return new Response('', { status: 503 });
+      return new Response(url.startsWith('http://wiki') ? `<b class="article-copyable">본문</b><ul class="gift-code-list">${c.map(x => `<li><span class="article-copyable">${x}</span><button>Copy</button></li>`).join('')}</ul><span class="article-copyable">12345</span>`
+        : `<rss><channel><title>Whiteout Survival Gift Codes</title>${c.map(x => `<item>\n <title>${x}</title><link>https://x</link><guid isPermaLink="false">${x}</guid></item>`).join('')}</channel></rss>`);
+    }
     const kid = url.match(/alliance-layer\?kid=(\d+)/)?.[1], v = kid ? raw(w.data['terr/' + kid]) : w.data[url.slice(9).replace('.json', '')];
     return v === 'down' ? new Response('', { status: 503 }) : v ? Response.json(v) : new Response('', { status: 404 });
   };
@@ -307,5 +313,51 @@ test('질문 창은 채널 언어로 뜨고, 어느 언어에서도 길이 제�
       const b = await panel(w.env, submit('3741', 'EVL', k, lang), NOW); assert.doesNotMatch(JSON.stringify(b), /undefined|\{\w+\}/, lang + k);
       for (const r of b.components) for (const c of r.components) assert.ok(c.label.length <= 80 && c.custom_id.length <= 100, lang);
     }
+  }
+});
+
+test('기프트 코드: 따로 설정하지 않아도 새 코드가 나오면 모든 채널에 한 번만 올린다', async () => {
+  const w = world(), T10 = 600, gifts = () => w.sent.filter(s => s.embeds?.[0].title.startsWith('🎁')); let now = NOW - NOW % 600;
+  await on(w); await w.store.put('room:h', { channel: 'h', kids: [3730], lang: 'en', bears: [] });
+  const next = async (n = 1) => { while (n--) await tick(w.env, w.store, now += T10); };
+  w.wiki = ['OldCode1']; await next();
+  assert.equal(gifts().length, 0, '처음에 이미 있던 코드는 끝났을 수 있어서 보내지 않는다');
+  w.wiki = ['NinjaDay', 'OldCode1']; await next(3);
+  assert.deepEqual(gifts().map(s => s.path).sort(), ['/channels/c/messages', '/channels/h/messages']);
+  const ko = gifts().find(s => s.path.includes('/c/')).embeds[0];
+  assert.equal(ko.title, '🎁 새 기프트 코드'); assert.match(ko.description, /```\nNinjaDay\n```/); assert.doesNotMatch(ko.description, /OldCode1/);
+  assert.match(gifts().find(s => s.path.includes('/h/')).embeds[0].title, /gift code/i);
+  w.rss = ['ninjaday', 'Xmas2026']; await next(3); // 다른 곳에 같은 코드가 늦게 올라와도 다시 보내지 않는다
+  assert.equal(gifts().length, 4); assert.doesNotMatch(gifts()[2].embeds[0].description, /ninjaday/i);
+  w.wiki = []; w.rss = []; await next(); w.wiki = ['NinjaDay']; await next(2);
+  assert.equal(gifts().length, 4, '목록에서 빠졌다가 다시 나와도 보내지 않는다');
+});
+
+test('기프트 코드: 한 곳이 멈춰도 다른 곳으로 알리고, 처음 읽은 곳의 코드는 기준만 잡는다', async () => {
+  const w = world(), gifts = () => w.sent.filter(s => s.embeds?.[0].title.startsWith('🎁')); let now = NOW - NOW % 600;
+  await on(w); const next = () => tick(w.env, w.store, now += 600);
+  w.wiki = 'down'; await next(); w.rss = ['FromRss1']; await next();
+  assert.match(gifts()[0].embeds[0].description, /FromRss1/);
+  w.wiki = ['Expired9', 'FromRss1']; await next();
+  assert.equal(gifts().length, 1, '멈췄다 돌아온 위키에 전부터 있던 코드');
+  w.wiki = ['Expired9', 'New-2027+', '<b>@everyone</b>', '```x', '가나다라']; await next();
+  assert.deepEqual(gifts()[1].embeds[0].description.match(/```\n.*\n```/g), ['```\nNew-2027+\n```'], '코드처럼 생긴 것만 올린다');
+});
+
+test('기프트 코드: 못 보낸 채널에는 다시 보내고, 하루 안에 나온 코드는 늦게 켠 채널에도 올린다', async () => {
+  let down = false; const w = world({ post: () => down && new Response('{}', { status: 400 }) }), gifts = () => w.sent.filter(s => s.embeds?.[0].title.startsWith('🎁')); let now = NOW - NOW % 600;
+  await on(w); const next = () => tick(w.env, w.store, now += 600);
+  await next(); w.wiki = ['Retry2026']; down = true; await next(); down = false; await next(); await next();
+  assert.equal(gifts().length, 1);
+  await w.store.put('room:late', { channel: 'late', kids: [3730], lang: 'ja', bears: [] }); await next();
+  assert.equal(gifts()[1].path, '/channels/late/messages'); assert.equal(w.map.get('gifts').read.rss, now, '마지막으로 읽은 시각');
+  now += 86400; await w.store.put('room:later', { channel: 'later', kids: [3730], lang: 'ja', bears: [] }); await next();
+  assert.equal(gifts().length, 2);
+});
+
+test('기프트 코드 글은 어느 언어에서도 교환소 주소와 코드가 들어간다', () => {
+  for (const lang of Object.keys(LANGS)) {
+    const e = A.giftEmbed(lang, ['NinjaDay', 'Xmas2026']);
+    assert.match(e.description, /```\nNinjaDay\n```\n?```\nXmas2026\n```/, lang); assert.match(e.description, /\[[^\]]+\]\(https:\/\/wos-giftcode\.centurygame\.com\/\)/, lang); assert.doesNotMatch(e.title + e.description, /[{}]/, lang);
   }
 });
