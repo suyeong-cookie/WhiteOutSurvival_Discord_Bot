@@ -1,4 +1,6 @@
 // 사이트가 모아 둔 데이터에서 알릴 내용을 골라 디스코드 글로 만든다. 네트워크는 쓰지 않는다.
+import { ltr, people, power, t } from './text.js';
+
 export const PAGE = 'https://suyeong-cookie.github.io/WhiteOutSurvival_User_Status/';
 const DAY = 86400, CYCLE = 2 * DAY; // 곰 사냥은 이틀에 한 번
 const LEAD = 30 * 60;               // 곰 사냥 30분 전에 알린다
@@ -9,13 +11,7 @@ const ICE = 0x4aa3df, UP = 0x3fa06a, BEAR = 0xe8a23a, WAR = 0xd9363c;
 export const day = (now, ago = 0) => new Date((now - ago * DAY) * 1000).toISOString().slice(0, 10);
 // 닉네임에 든 기호가 굵은 글씨나 링크로 바뀌지 않게 하고, 아랍어 이름이 줄 순서를 뒤집지 않게 감싼다
 export const safe = s => '⁨' + String(s ?? '').replace(/\s+/g, ' ').trim().replace(/[\\*_~`|<>[\]()#@:-]/g, '\\$&') + '⁩';
-const comma = n => Math.round(n).toLocaleString('en-US');
-export const power = n => {
-  const man = Math.round((n || 0) / 1e4), eok = Math.floor(man / 1e4);
-  return eok ? `${comma(eok)}억${man % 1e4 ? ` ${comma(man % 1e4)}만` : ''}` : man ? `${comma(man)}만` : comma(n || 0);
-};
-const short = n => n >= 1e8 ? `${(n / 1e8).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}억` : power(n);
-const when = t => `<t:${t}:F> (<t:${t}:R>)`; // 보는 사람의 시간대로 바뀌어 보인다
+const when = at => `<t:${at}:F> (<t:${at}:R>)`; // 보는 사람의 시간대로 바뀌어 보인다
 
 // ── 들어온 유저, 나간 유저 ──
 // 기록 한 줄: [날짜, 영주 ID, 이름, 전투력, 상대 왕국]
@@ -26,14 +22,14 @@ export function moves(track, since) {
   return { in: pick(track.in, 'in'), out: pick(track.out, 'out') };
 }
 
-export function movesEmbed(kid, m, shown = SHOWN) {
-  const who = r => `• **${r.name ? safe(r.name) : 'ID ' + r.id}** · ${power(r.p)} · `;
-  const part = (title, rows, where) => rows.length ? [`**${title} ${rows.length}명**`,
-    ...rows.slice(0, shown).map(r => who(r) + where(r)), ...(rows.length > shown ? [`외 ${rows.length - shown}명`] : [])].join('\n') : '';
+export function movesEmbed(lang, kid, m, shown = SHOWN) {
+  const who = r => `• **${r.name ? safe(r.name) : 'ID ' + r.id}** · ${ltr(lang, power(lang, r.p))} · `;
+  const part = (key, rows, where) => rows.length ? [`**${t(lang, key, { n: rows.length })}**`,
+    ...rows.slice(0, shown).map(r => who(r) + where(r)), ...(rows.length > shown ? [t(lang, 'more', { n: rows.length - shown })] : [])].join('\n') : '';
   return {
-    title: `🚚 왕국 #${kid} 들어온 유저·나간 유저`, url: `${PAGE}#/k/${kid}/changes`, color: ICE,
-    description: [part('들어온 유저', m.in, r => r.kid ? `#${r.kid} → #${kid}` : '원래 왕국 확인 중'),
-      part('나간 유저', m.out, r => r.kid ? `#${kid} → #${r.kid}` : '옮긴 왕국 확인 중')].filter(Boolean).join('\n\n'),
+    title: '🚚 ' + t(lang, 'moves', { k: kid }), url: `${PAGE}#/k/${kid}/changes`, color: ICE,
+    description: [part('in', m.in, r => r.kid ? ltr(lang, `#${r.kid} → #${kid}`) : t(lang, 'from')),
+      part('out', m.out, r => r.kid ? ltr(lang, `#${kid} → #${r.kid}`) : t(lang, 'to'))].filter(Boolean).join('\n\n'),
   };
 }
 
@@ -52,9 +48,9 @@ export function jumps(track, pct, since) {
     .sort((a, b) => b.pct - a.pct);
 }
 
-export const jumpsEmbed = (kid, rows, shown = SHOWN) => ({
-  title: `📈 왕국 #${kid} 전투력 급상승`, url: `${PAGE}#/k/${kid}/changes`, color: UP,
-  description: rows.slice(0, shown).map(r => `• **${r.tag ? `\\[${safe(r.tag)}\\] ` : ''}${r.name ? safe(r.name) : 'ID ' + r.id}** · 왕국 ${r.rank}위 · ${power(r.p)} (+${power(r.up)}, +${r.pct.toFixed(1)}%)`).join('\n'),
+export const jumpsEmbed = (lang, kid, rows, shown = SHOWN) => ({
+  title: '📈 ' + t(lang, 'jump', { k: kid }), url: `${PAGE}#/k/${kid}/changes`, color: UP,
+  description: rows.slice(0, shown).map(r => `• **${r.tag ? `\\[${safe(r.tag)}\\] ` : ''}${r.name ? safe(r.name) : 'ID ' + r.id}** · ${t(lang, 'rank', { r: r.rank })} · ${ltr(lang, `${power(lang, r.p)} (+${power(lang, r.up)}, +${r.pct.toFixed(1)}%)`)}`).join('\n'),
 });
 
 // ── 곰 사냥 ──
@@ -74,13 +70,13 @@ export function bears(terr, now) {
 }
 export const soon = (list, now) => list.filter(b => b.at - now > 0 && b.at - now <= LEAD);
 
-export const bearEmbed = (kid, b) => ({
-  title: `🐻 [${b.tag}] 사냥 함정 ${b.trap} 곰 사냥이 곧 시작됩니다`, color: BEAR,
-  description: `시작 ${when(b.at)}\n왕국 #${kid}${b.guess ? '\n지난 시각에 이틀을 더해 계산한 예상 시각입니다.' : ''}`,
+export const bearEmbed = (lang, kid, b) => ({
+  title: '🐻 ' + t(lang, 'bear', { tag: b.tag, n: b.trap }), color: BEAR,
+  description: [t(lang, 'start', { t: when(b.at) }), `#${kid}`, ...(b.guess ? [t(lang, 'guess')] : [])].join('\n'),
 });
 
 // ── SvS 상대 비교 ──
-const ROWS = [['located', '활동 유저', n => `${comma(n)}명`], ['gov_power', '영주 전투력'], ['alliance_power', '연맹 전투력'], ['troop_power', '부대 전투력'], ['hero_total', '영웅 총 전투력'], ['kills', '처치']];
+const ROWS = [['located', 'located', people], ['gov_power', 'gov'], ['alliance_power', 'ally'], ['troop_power', 'troop'], ['hero_total', 'hero'], ['kills', 'kills']];
 export function match(page) {
   const kv = page?.kvk_matchup;
   if (!kv?.season) return null;
@@ -88,17 +84,17 @@ export function match(page) {
   return kv.us && kv.opponent?.kid ? { key: `${kv.season}:${kv.opponent.kid}`, season: kv.season, start: kv.war_start, us: kv.us, them: kv.opponent } : null;
 }
 
-export function svsEmbed(kid, m, usPage, themPage) {
-  const title = `⚔️ SvS 시즌 ${m.season}: 왕국 #${kid} 대 `, start = m.start ? [`${m.start} 시작`] : [];
-  if (m.bye) return { title: title + '부전승', color: WAR, description: start.join('\n') || undefined };
-  const rec = p => { const k = p?.throne?.kvk; return k?.won != null && k.lost != null ? `점령한 성 ${k.won}, 잃은 성 ${k.lost}` : '기록 없음'; };
-  const rows = ROWS.filter(([f]) => m.us[f] && m.them[f]).map(([f, label, show = short]) => {
+export function svsEmbed(lang, kid, m, usPage, themPage) {
+  const start = m.start ? [t(lang, 'begin', { d: ltr(lang, m.start) })] : [];
+  if (m.bye) return { title: '⚔️ ' + t(lang, 'svs', { s: m.season, a: kid, b: '' }).replace(/#$/, '') + t(lang, 'bye'), color: WAR, description: start.join('\n') || undefined };
+  const rec = p => { const k = p?.throne?.kvk; return k?.won != null && k.lost != null ? t(lang, 'castles', { w: k.won, l: k.lost }) : t(lang, 'none'); };
+  const rows = ROWS.filter(([f]) => m.us[f] && m.them[f]).map(([f, key, show = (l, n) => power(l, n, true)]) => {
     const a = m.us[f], b = m.them[f];
-    return `${a === b ? '⬜' : a > b ? '🟦' : '🟥'} **${label}** ${show(a)} 대 ${show(b)}`;
+    return `${a === b ? '⬜' : a > b ? '🟦' : '🟥'} **${t(lang, key)}** ${t(lang, 'vs', { a: ltr(lang, show(lang, a)), b: ltr(lang, show(lang, b)) })}`;
   });
   return {
-    title: title + `#${m.them.kid}`, url: `${PAGE}#/vs/${kid}/${m.them.kid}`, color: WAR,
-    description: [...start, '', ...rows, '', '**지난 왕성 전투**', `#${kid}: ${rec(usPage)}`, `#${m.them.kid}: ${rec(themPage)}`].join('\n').trim(),
-    footer: { text: `🟦 #${kid} 우세  🟥 #${m.them.kid} 우세` },
+    title: '⚔️ ' + t(lang, 'svs', { s: m.season, a: kid, b: m.them.kid }), url: `${PAGE}#/vs/${kid}/${m.them.kid}`, color: WAR,
+    description: [...start, '', ...rows, '', `**${t(lang, 'castle')}**`, `#${kid}: ${rec(usPage)}`, `#${m.them.kid}: ${rec(themPage)}`].join('\n').trim(),
+    footer: { text: `🟦 ${t(lang, 'ahead', { k: kid })}  🟥 ${t(lang, 'ahead', { k: m.them.kid })}` },
   };
 }

@@ -2,6 +2,11 @@
 const AGENT = 'DiscordBot (https://github.com/suyeong-cookie/WhiteOutSurvival_Discord_Bot, 1.0)';
 const hex = s => Uint8Array.from(s.match(/../g) || [], b => parseInt(b, 16));
 
+// 무료 요금제는 한 번 실행할 때 바깥 주소를 50번까지만 부를 수 있다. 다 쓰면 멈추고 다음 실행에서 이어 간다
+export function spend(env) {
+  if (env.budget && --env.budget.left < 0) throw new Error('이번 실행에서 부를 수 있는 횟수를 다 썼습니다');
+}
+
 // 디스코드가 보낸 요청이 맞는지 서명으로 확인한다
 export async function signed(req, body, publicKey) {
   const sig = req.headers.get('X-Signature-Ed25519') || '', at = req.headers.get('X-Signature-Timestamp') || '';
@@ -16,6 +21,7 @@ export class DiscordError extends Error {
 }
 
 export async function discord(env, method, path, body, tries = 3) {
+  spend(env);
   const res = await fetch((env.DISCORD_API || 'https://discord.com/api/v10') + path, {
     method, headers: { Authorization: 'Bot ' + env.DISCORD_TOKEN, 'Content-Type': 'application/json', 'User-Agent': AGENT },
     body: body && JSON.stringify(body),

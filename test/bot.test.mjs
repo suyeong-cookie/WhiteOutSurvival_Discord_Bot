@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as A from '../src/alerts.js';
 import { signed } from '../src/discord.js';
 import { COMMANDS, reply, suggest } from '../src/commands.js';
+import { LANGS, TEXT, power } from '../src/text.js';
 import { tick } from '../src/tick.js';
 
 const T = s => Date.parse(s) / 1000, NOW = T('2026-12-15T04:00:10Z'), clone = structuredClone;
@@ -24,25 +25,27 @@ const page = (season, opp) => ({ kvk_matchup: { season, bye: false, war_start: '
 
 // 디스코드와 사이트를 흉내 낸다
 function world({ post } = {}) {
-  const w = { data: { 'track/3741': track(), 'track/3730': { ...track(), in: [], out: [], p: {} }, 'terr/3741': terr(), 'terr/3730': null, 'kingdoms/3741': page(47, 3729), 'kingdoms/3730': null, 'kingdoms/3729': page(47, 3741), 'kingdoms/3800': page(48, 3741) }, sent: [], map: new Map() };
+  const w = { calls: 0, data: { 'track/3741': track(), 'track/3730': { ...track(), in: [], out: [], p: {} }, 'terr/3741': terr(), 'terr/3730': null, 'kingdoms/3741': page(47, 3729), 'kingdoms/3730': null, 'kingdoms/3729': page(47, 3741), 'kingdoms/3800': page(48, 3741) }, sent: [], map: new Map() };
   w.store = { get: async k => clone(w.map.get(k)), put: async (k, v) => void w.map.set(k, clone(v)), drop: async ks => ks.forEach(k => w.map.delete(k)), list: async p => clone([...w.map].filter(([k]) => k.startsWith(p))) };
   w.env = { JUMP: '2', DISCORD_TOKEN: 't', DISCORD_API: 'http://d', SITE_DATA: 'http://s/', STATS_API: 'http://s/' };
   globalThis.fetch = async (url, o = {}) => {
+    w.calls++;
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
     const v = w.data[url.slice(9).replace('.json', '')];
     return v === 'down' ? new Response('', { status: 503 }) : v ? Response.json(v) : new Response('', { status: 404 });
   };
   return w;
 }
-const cmd = (name, sub, opts = {}) => ({ guild_id: 'g', channel_id: 'c', data: { name, options: sub ? [{ type: 1, name: sub, options: Object.entries(opts).map(([name, value]) => ({ name, value })) }] : Object.entries(opts).map(([name, value]) => ({ name, value })) } });
-const on = async (w, room = {}) => { await w.store.put('room:g', { channel: 'c', kids: [3741, 3730], bears: [], ...room }); };
+const cmd = (name, sub, opts = {}, locale = 'ko') => ({ guild_id: 'g', channel_id: 'c', locale, data: { name, options: sub ? [{ type: 1, name: sub, options: Object.entries(opts).map(([name, value]) => ({ name, value })) }] : Object.entries(opts).map(([name, value]) => ({ name, value })) } });
+const on = async (w, room = {}) => { await w.store.put('room:g', { channel: 'c', kids: [3741, 3730], lang: 'ko', bears: [], ...room }); };
 const texts = w => w.sent.map(s => s.embeds?.[0].title ?? s.content);
 
 test('전투력은 억과 만으로 적는다', () => {
-  assert.equal(A.power(413889260), '4억 1,389만');
-  assert.equal(A.power(99999999), '1억');
-  assert.equal(A.power(57208580), '5,721만');
-  assert.equal(A.power(0), '0');
+  assert.equal(power('ko', 413889260), '4억 1,389만');
+  assert.equal(power('ko', 99999999), '1억');
+  assert.equal(power('ko', 57208580), '5,721만');
+  assert.equal(power('ko', 0), '0');
+  assert.deepEqual([39859120483, 413889260, 18900000, 5400].map(n => power('en', n)), ['39.86B', '413.9M', '18.90M', '5.40K']);
 });
 
 test('급상승은 상위 30명 중 앞 날짜 기록이 있는 사람만 고른다', () => {
@@ -61,7 +64,7 @@ test('곰 사냥: 지난 시각은 이틀을 더하고, 쉬는 연맹과 묵은 
 });
 
 test('닉네임이 글 모양을 바꾸거나 사람을 부르지 못한다', async () => {
-  const d = A.movesEmbed(3741, A.moves(track(), '2026-12-13')).description;
+  const d = A.movesEmbed('ko', 3741, A.moves(track(), '2026-12-13')).description;
   assert.match(d, /\\@everyone/);
   assert.match(d, /#3545 → #3741/);
   assert.match(d, /ID 11.*옮긴 왕국 확인 중/);
@@ -86,20 +89,20 @@ test('곰 사냥 30분 전에 한 번만 알리고, 몇 분 고쳐져도 다시 
   const w = world(); await on(w, { bears: [[3741, 501, 'EVL']] });
   await tick(w.env, w.store, T('2026-12-15T03:55:05Z')); assert.equal(w.sent.length, 0);
   await tick(w.env, w.store, T('2026-12-15T04:00:05Z')); assert.deepEqual(texts(w), ['🐻 [EVL] 사냥 함정 1 곰 사냥이 곧 시작됩니다']);
-  w.data['terr/3741'].t[0][5] += 300;
+  w.data['terr/3741'].t[0][5] += 300; w.map.delete('terr:3741');
   for (let m = 5; m < 40; m += 5) await tick(w.env, w.store, T('2026-12-15T04:00:05Z') + m * 60);
   assert.equal(w.sent.length, 1);
 });
 
 test('SvS 상대가 바뀌면 비교를 올린다', async () => {
   const w = world(); await on(w);
-  await tick(w.env, w.store, NOW + 300); assert.equal(w.sent.length, 0);
+  await tick(w.env, w.store, NOW + 2700); assert.equal(w.sent.length, 0);
   w.data['kingdoms/3741'] = page(48, 3800);
-  await tick(w.env, w.store, NOW + 3900); await tick(w.env, w.store, NOW + 7500);
+  await tick(w.env, w.store, NOW + 6300); await tick(w.env, w.store, NOW + 9900);
   assert.deepEqual(texts(w), ['⚔️ SvS 시즌 48: 왕국 #3741 대 #3800']);
   assert.match(w.sent[0].embeds[0].description, /🟦 \*\*활동 유저\*\* 931명 대 682명\n🟥 \*\*영주 전투력\*\* 398\.6억 대 423\.0억/);
   w.data['kingdoms/3741'] = { kvk_matchup: { season: 49, bye: true } };
-  await tick(w.env, w.store, NOW + 11100); assert.equal(texts(w)[1], '⚔️ SvS 시즌 49: 왕국 #3741 대 부전승');
+  await tick(w.env, w.store, NOW + 13500); assert.equal(texts(w)[1], '⚔️ SvS 시즌 49: 왕국 #3741 대 부전승');
 });
 
 test('보내기에 실패하면 다음에 다시 보내고, 한 가지가 막혀도 나머지는 보낸다', async () => {
@@ -111,33 +114,56 @@ test('보내기에 실패하면 다음에 다시 보내고, 한 가지가 막혀
   await tick(w.env, w.store, NOW + 300); assert.equal(w.sent.length, 1); assert.equal(w.map.get('sent:g').err, undefined);
 });
 
+test('디스코드 서버가 많아도 한 번에 부를 수 있는 횟수를 넘지 않고, 밀린 알림은 다음 실행에서 보낸다', async () => {
+  const w = world(), n = 30, start = T('2026-12-15T04:00:05Z');
+  for (let i = 0; i < n; i++) { w.data['terr/' + (4000 + i)] = terr(); w.data['track/' + (4000 + i)] = track(); await w.store.put('room:' + i, { channel: 'c' + i, kids: [4000 + i], bears: [[4000 + i, 501, 'EVL']] }); }
+  for (let k = 0; k < 5; k++) { w.calls = 0; await tick(w.env, w.store, start + k * 300); assert.ok(w.calls <= 48, `${w.calls}회`); }
+  assert.equal(new Set(w.sent.map(s => s.path)).size, n); assert.equal(w.sent.length, n, '한 곳에 한 번씩');
+});
+
+test('곰 사냥 자료는 1시간에 한 번만 받고, 사이트가 멈춰도 받아 둔 자료로 알린다', async () => {
+  const w = world(); await on(w, { kids: [3741], bears: [[3741, 501, 'EVL']] });
+  await tick(w.env, w.store, T('2026-12-15T02:50:05Z')); w.data['terr/3741'] = 'down';
+  w.calls = 0; await tick(w.env, w.store, T('2026-12-15T02:55:05Z')); assert.equal(w.calls, 0);
+  await tick(w.env, w.store, T('2026-12-15T04:00:05Z')); assert.equal(w.sent.length, 1);
+});
+
+test('사흘 동안 글을 쓸 수 없는 채널은 정리한다', async () => {
+  const w = world({ post: () => new Response('{"message":"Unknown Channel","code":10003}', { status: 404 }) });
+  await on(w, { kids: [3741], bears: [[3741, 501, 'EVL']] });
+  const go = async t => { w.map.delete('terr:3741'); const d = terr(); d.ts = t - 3600; d.t[0][5] = Math.floor(t) + 1200; w.data['terr/3741'] = d; await tick(w.env, w.store, t); };
+  await go(NOW); await go(NOW + 2 * 86400); assert.ok(w.map.has('room:g'));
+  await go(NOW + 3 * 86400 + 600); assert.ok(!w.map.has('room:g')); assert.ok(!w.map.has('sent:g'));
+});
+
 test('명령어로 켜고, 연맹을 고르고, 끈다', async () => {
   const w = world(), run = async (...a) => (await reply(w.env, w.store, cmd(...a), NOW)).content;
-  assert.match(await run('곰사냥', '추가', { 연맹: 'EVL' }), /먼저/);
-  assert.match(await run('알림', '켜기', { 왕국: '3741 9999' }), /#9999 자료를 찾지 못했습니다/);
-  assert.match(await run('알림', '켜기'), /왕국 번호를 입력하세요/); assert.equal(w.map.size, 0);
-  assert.match(await run('알림', '켜기', { 왕국: '우리 왕국' }), /왕국 번호를 입력하세요/);
-  assert.match(await run('알림', '켜기', { 왕국: '3741 3730' }), /알림을 켰습니다/);
+  assert.match(await run('bear', 'add', { alliance: 'EVL' }), /먼저/);
+  assert.match(await run('alerts', 'on', { states: '3741 9999' }), /#9999 자료를 찾지 못했습니다/);
+  assert.match(await run('alerts', 'on'), /왕국 번호를 입력하세요/); assert.equal(w.map.size, 0);
+  assert.match(await run('alerts', 'on', { states: '우리 왕국' }), /왕국 번호를 입력하세요/);
+  assert.match(await run('alerts', 'on', { states: '3741 3730' }), /알림을 켰습니다/);
   assert.equal(w.sent[0].path, '/channels/c/messages');
-  const list = await suggest(w.env, w.store, cmd('곰사냥', '추가', { 연맹: 'ev' }), NOW);
+  const list = await suggest(w.env, w.store, cmd('bear', 'add', { alliance: 'ev' }), NOW);
   assert.deepEqual(list.map(x => x.value), ['3741:501']); assert.match(list[0].name, /함정 1 12\/15 13:30/);
-  assert.match(await run('곰사냥', '추가', { 연맹: '3741:501' }), /30분 전에 알립니다/);
-  assert.match(await run('곰사냥', '추가', { 연맹: 'EVL' }), /이미 추가한/);
-  assert.match(await run('알림', '상태'), /\[EVL\] #3741: 함정 1 .*함정 2 .*\(예상\)/);
-  await run('알림', '켜기', { 왕국: '3741' });
+  assert.match(await run('bear', 'add', { alliance: '3741:501' }), /30분 전에 알립니다/);
+  await run('bear', 'add', { alliance: 'EVL' }); assert.equal(w.map.get('room:g').bears.length, 1, '같은 연맹은 한 번만');
+  assert.match(await run('bear', 'add', { alliance: '없는연맹' }), /목록에서 연맹을 골라/);
+  assert.match(await run('alerts', 'status'), /\[EVL\] #3741: 함정 1 .*함정 2 .*\(예상\)/);
+  await run('alerts', 'on', { states: '3741' });
   assert.equal(w.map.get('room:g').bears.length, 1, '왕국을 바꿔도 고른 연맹은 남는다');
-  assert.match(await run('곰사냥', '빼기', { 연맹: '3741:501' }), /뺐습니다/);
-  assert.match(await run('알림', '끄기'), /껐습니다/); assert.equal(w.map.size, 0);
+  assert.match(await run('bear', 'remove', { alliance: '3741:501' }), /뺐습니다/);
+  assert.match(await run('alerts', 'off'), /껐습니다/); assert.equal(w.map.size, 0);
 });
 
 test('변화와 svs 는 왕국을 적거나 알림을 켜 두면 답하고, 아니면 왕국을 묻는다', async () => {
   const w = world();
-  for (const name of ['변화', 'svs']) assert.match((await reply(w.env, w.store, cmd(name, null), NOW)).content, /왕국 번호를 입력하세요/);
-  assert.equal((await reply(w.env, w.store, cmd('변화', null, { 왕국: 3741 }), NOW)).embeds.length, 2);
-  await on(w); assert.equal((await reply(w.env, w.store, cmd('변화', null), NOW)).embeds.length, 2);
+  for (const name of ['changes', 'svs']) assert.match((await reply(w.env, w.store, cmd(name, null), NOW)).content, /왕국 번호를 입력하세요/);
+  assert.equal((await reply(w.env, w.store, cmd('changes', null, { state: 3741 }), NOW)).embeds.length, 2);
+  await on(w); assert.equal((await reply(w.env, w.store, cmd('changes', null), NOW)).embeds.length, 2);
   assert.match((await reply(w.env, w.store, cmd('svs', null), NOW)).embeds[0].title, /#3741/);
-  assert.match((await reply(w.env, w.store, cmd('svs', null, { 왕국: 3741 }), NOW)).embeds[0].title, /#3741 대 #3729/);
-  assert.match((await reply(w.env, w.store, cmd('svs', null, { 왕국: 5 }), NOW)).content, /찾지 못했습니다/);
+  assert.match((await reply(w.env, w.store, cmd('svs', null, { state: 3741 }), NOW)).embeds[0].title, /#3741 대 #3729/);
+  assert.match((await reply(w.env, w.store, cmd('svs', null, { state: 5 }), NOW)).content, /찾지 못했습니다/);
 });
 
 test('글이 디스코드 길이 제한을 넘지 않는다', async () => {
@@ -145,15 +171,16 @@ test('글이 디스코드 길이 제한을 넘지 않는다', async () => {
   t.in = Array.from({ length: 800 }, (_, i) => ['2026-12-15', 1e8 + i, name, 4e8 + i, 3545]); t.out = t.in; t.n[1] = [name, 'TEM'];
   for (const k of [3741, 3730, 3722]) w.data['track/' + k] = t;
   await on(w, { kids: [3741, 3730, 3722] });
-  const { embeds } = await reply(w.env, w.store, cmd('변화', null), NOW);
+  const { embeds } = await reply(w.env, w.store, cmd('changes', null), NOW);
   assert.ok(embeds.reduce((s, e) => s + e.title.length + e.description.length, 0) <= 6000);
-  assert.ok(A.movesEmbed(3741, A.moves(t, '2026-12-14')).description.length <= 4096);
+  assert.ok(A.movesEmbed('ko', 3741, A.moves(t, '2026-12-14')).description.length <= 4096);
 });
 
 test('명령어 모양이 디스코드 규칙에 맞는다', () => {
-  const walk = o => { assert.match(o.name, /^[-_\p{L}\p{N}]{1,32}$/u); assert.ok(o.description.length <= 100); o.options?.forEach(walk); };
+  const names = o => [o.name, ...Object.values(o.name_localizations || {})], texts = o => [o.description, ...Object.values(o.description_localizations || {})];
+  const walk = o => { names(o).forEach(n => assert.match(n, /^[-_\p{Ll}\p{Lo}\p{N}]{1,32}$/u)); texts(o).forEach(d => assert.ok(d.length >= 1 && d.length <= 100, d)); assert.ok((o.choices || []).length <= 25); o.options?.forEach(walk); };
   COMMANDS.forEach(walk);
-  const start = COMMANDS[0].options[0].options; assert.deepEqual(start.map(o => [o.name, !!o.required]), [['왕국', true], ['채널', false]], '꼭 적는 칸이 앞에 와야 한다');
+  const start = COMMANDS[0].options[0].options; assert.deepEqual(start.map(o => [o.name, !!o.required]), [['states', true], ['channel', false], ['language', false]], '꼭 적는 칸이 앞에 와야 한다');
 });
 
 test('서명이 맞지 않는 요청은 받지 않는다', async () => {
@@ -164,4 +191,46 @@ test('서명이 맞지 않는 요청은 받지 않는다', async () => {
   assert.equal(await signed(req({ 'X-Signature-Ed25519': sig, 'X-Signature-Timestamp': '1' }), '{}', pub), true);
   assert.equal(await signed(req({ 'X-Signature-Ed25519': sig, 'X-Signature-Timestamp': '2' }), '{}', pub), false);
   assert.equal(await signed(req({}), '{}', pub), false);
+});
+
+test('모든 언어에 같은 문장이 빠짐없이 있다', () => {
+  assert.deepEqual(Object.keys(TEXT), Object.keys(LANGS)); assert.equal(Object.keys(LANGS).length, 16);
+  const blanks = s => (s.match(/\{\w+\}/g) || []).sort();
+  for (const [lang, words] of Object.entries(TEXT)) {
+    assert.deepEqual(Object.keys(words), Object.keys(TEXT.ko), lang);
+    for (const k in words) { assert.deepEqual(blanks(words[k]), blanks(TEXT.ko[k]), `${lang} ${k}`); if (lang !== 'ko') assert.doesNotMatch(words[k], /[가-힣]/, `${lang} ${k}`); }
+  }
+});
+
+test('알림은 채널 언어로, 설정 답은 입력한 사람의 언어로 나온다', async () => {
+  const w = world(), run = async (name, sub, o, locale) => reply(w.env, w.store, cmd(name, sub, o, locale), NOW);
+  assert.match((await run('alerts', 'on', { states: '3741', language: 'ja' }, 'ko')).content, /알림을 켰습니다/);
+  assert.match(w.sent[0].content, /このチャンネルに王国 #3741/);
+  await run('bear', 'add', { alliance: 'EVL' }, 'ko'); await tick(w.env, w.store, NOW);
+  assert.match(w.sent[1].embeds[0].title, /まもなく熊狩り/);
+  assert.match((await run('alerts', 'language', { language: 'ar' }, 'en-US')).content, /posted in العربية/);
+  assert.match((await run('changes', null, {}, 'ko')).embeds[0].title, /المملكة #3741/);
+  assert.match((await run('alerts', 'status', {}, 'de')).content, /\*\*Sprache\*\* العربية/);
+  assert.equal(w.map.get('room:g').bears.length, 1, '언어를 바꿔도 나머지 설정은 남는다');
+  await run('alerts', 'on', { states: '3741' }, 'ko'); assert.equal(w.map.get('room:g').lang, 'ar', '다시 켤 때 언어를 안 적으면 쓰던 언어');
+});
+
+test('어느 언어에서도 글과 자동 완성이 길이 제한 안에 든다', async () => {
+  const w = world(), tr = track(), name = '*_'.repeat(8); tr.n[1] = [name, 'TEM'];
+  tr.in = tr.out = Array.from({ length: 800 }, (_, i) => ['2026-12-15', 1e8 + i, name, 4e8 + i, i % 2 ? 3545 : null]);
+  for (const k of [3741, 3730, 3722]) w.data['track/' + k] = tr;
+  for (const lang in LANGS) {
+    await on(w, { kids: [3741, 3730, 3722], lang });
+    const { embeds } = await reply(w.env, w.store, cmd('changes', null), NOW), size = e => e.title.length + e.description.length + (e.footer?.text.length || 0);
+    assert.ok(embeds.reduce((s, e) => s + size(e), 0) <= 6000, lang);
+    for (const e of [A.movesEmbed(lang, 3741, A.moves(tr, '2026-12-14')), A.svsEmbed(lang, 3741, A.match(page(48, 3800)), page(48, 3800), page(48, 3741)), A.bearEmbed(lang, 3741, { tag: 'EVL', trap: 1, at: 1, guess: true })]) { assert.ok(e.description.length <= 4096 && e.title.length <= 256, lang); assert.doesNotMatch(JSON.stringify(e), /undefined|\{\w+\}/, lang); }
+    if (lang !== 'ar') for (const c of await suggest(w.env, w.store, cmd('bear', 'add', { alliance: '' }, { en: 'en-US', es: 'es-ES', pt: 'pt-BR' }[lang] || lang), NOW)) assert.ok(c.name.length <= 100);
+  }
+});
+
+test('언어를 고를 수 없던 때에 켠 채널은 한국어로 이어진다', async () => {
+  const w = world(); await on(w, { lang: undefined, bears: [[3741, 501, 'EVL']] });
+  await tick(w.env, w.store, NOW);
+  assert.match(w.sent.find(s => /EVL/.test(s.embeds[0].title)).embeds[0].title, /곰 사냥이 곧/);
+  assert.match((await reply(w.env, w.store, cmd('alerts', 'status', {}, 'en-US'), NOW)).content, /\*\*Language\*\* 한국어/);
 });
