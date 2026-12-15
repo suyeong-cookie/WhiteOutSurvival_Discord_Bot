@@ -40,6 +40,11 @@ jobs:
           # 공개 기록에 이메일과 계정 번호가 남지 않게 가린다
           hide() { sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/***/g; s/[0-9a-f]{32}/***/g'; }
           run() { npx --yes wrangler@4 "$@" 2>&1 | hide | tee -a "$RUNNER_TEMP/out.txt"; }
+          # 토큰에 사용자 정보 읽기 권한이 없어도 되게 계정 번호를 직접 알아낸다
+          acc=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
+          if [ -z "$acc" ]; then echo "::error::Cloudflare 토큰을 확인해 주세요 (CLOUDFLARE_API_TOKEN)"; exit 1; fi
+          echo "::add-mask::$acc"
+          export CLOUDFLARE_ACCOUNT_ID=$acc
           run deploy --var "PUBLIC_KEY:$PUBLIC_KEY"
           printf %s "$DISCORD_TOKEN" | run secret put DISCORD_TOKEN
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/out.txt" | head -1)
