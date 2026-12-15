@@ -21,6 +21,8 @@ const terr = () => ({
   t: [[1, 1, 0, 4, T('2026-12-13T04:30:00Z'), T('2026-12-15T04:30:00Z')], [1, 1, 0, 19, T('2026-12-12T12:00:00Z'), T('2026-12-14T12:00:00Z')],
     [1, 1, 1, 4, 0, 0], [1, 1, 2, 4, T('2026-11-14T12:00:00Z'), T('2026-11-14T12:00:00Z')]],
 });
+// 같은 자료의 원본 모양
+const raw = d => d?.t ? { v: 1, ts: d.ts, a: d.a.map(([id, tag, name]) => [id, tag, 4, 4, name, '']), t: d.t.map(([x, y, i, type, last, next]) => [x, y, i, type, 0, last, 0, 0, next]) } : d;
 const page = (season, opp) => ({ kvk_matchup: { season, bye: false, war_start: '2026-12-28', us: { located: 931, gov_power: 39859120483 }, opponent: { kid: opp, located: 682, gov_power: 42300781524 } }, throne: { kvk: { won: 3, lost: 7 } } });
 
 // 디스코드와 사이트를 흉내 낸다
@@ -31,7 +33,7 @@ function world({ post } = {}) {
   globalThis.fetch = async (url, o = {}) => {
     w.calls++;
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
-    const v = w.data[url.slice(9).replace('.json', '')];
+    const kid = url.match(/alliance-layer\?kid=(\d+)/)?.[1], v = kid ? raw(w.data['terr/' + kid]) : w.data[url.slice(9).replace('.json', '')];
     return v === 'down' ? new Response('', { status: 503 }) : v ? Response.json(v) : new Response('', { status: 404 });
   };
   return w;
@@ -233,4 +235,15 @@ test('언어를 고를 수 없던 때에 켠 채널은 한국어로 이어진다
   await tick(w.env, w.store, NOW);
   assert.match(w.sent.find(s => /EVL/.test(s.embeds[0].title)).embeds[0].title, /곰 사냥이 곧/);
   assert.match((await reply(w.env, w.store, cmd('alerts', 'status', {}, 'en-US'), NOW)).content, /\*\*Language\*\* 한국어/);
+});
+
+test('곰 사냥 시각은 원본에서 읽고, 원본이 안 되면 사이트 자료를 쓴다', async () => {
+  const w = world(), plain = globalThis.fetch, urls = []; await on(w, { kids: [3741] });
+  const names = async () => (await suggest(w.env, w.store, cmd('bear', 'add', { alliance: 'ev' }), NOW)).map(c => c.value);
+  globalThis.fetch = (u, o) => { urls.push(u); return plain(u, o); };
+  assert.deepEqual(await names(), ['3741:501']); assert.deepEqual(urls, ['http://s/map/alliance-layer?kid=3741']);
+  globalThis.fetch = (u, o) => u.includes('alliance-layer') ? Promise.resolve(new Response('', { status: 503 })) : plain(u, o);
+  assert.deepEqual(await names(), ['3741:501']);
+  globalThis.fetch = (u, o) => u.includes('alliance-layer') ? Promise.resolve(Response.json({ ok: false })) : plain(u, o);
+  assert.deepEqual(await names(), ['3741:501']);
 });

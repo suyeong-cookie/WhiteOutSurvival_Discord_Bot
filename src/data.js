@@ -10,12 +10,16 @@ async function json(env, url, ttl) {
   return res.json();
 }
 
+// 원본 지도 자료에서 연맹과 사냥 함정만 남긴다. a: [연맹 ID, 태그, 이름], t: [x, y, 연맹 순번, 함정 종류, 지난 사냥, 다음 사냥]
+const layer = j => j?.ts && j.t ? { ts: j.ts, a: j.a.map(a => [a[0], a[1], a[4]]), t: j.t.map(r => [r[0], r[1], r[2], r[3], r[5], r[8]]) } : null;
+
 export function source(env) {
   const saved = new Map(), once = (url, ttl) => saved.get(url) || saved.set(url, json(env, url, ttl)).get(url);
   const site = env.SITE_DATA || PAGE + 'data/', stats = env.STATS_API || 'https://whiteoutstats.com/api/';
   return {
     track: kid => once(`${site}track/${kid}.json`, 300),
-    terr: kid => once(`${site}terr/${kid}.json`, 300),
+    // 곰 사냥 시각. 사이트에는 일부 왕국만 있어서 원본을 먼저 읽고, 원본이 안 되면 사이트 것을 쓴다
+    terr: kid => once(`${stats}map/alliance-layer?kid=${kid}`, 1800).then(layer, () => null).then(t => t || once(`${site}terr/${kid}.json`, 300)),
     kingdom: kid => once(`${stats}kingdoms/${kid}`, 900), // SvS 상대와 왕국 전력 (호출 한도 없는 공개 주소)
   };
 }
