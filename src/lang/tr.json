@@ -65,5 +65,22 @@
  "d.rmAl": "Çıkarılacak ittifak",
  "d.changes": "Son 3 günde gelen ve ayrılan oyuncular ile büyük güç artışları",
  "d.state": "Eyalet numarası",
- "d.svs": "SvS rakibiyle karşılaştır"
+ "d.svs": "SvS rakibiyle karşılaştır",
+ "askTitle": "Eyalet ve ittifak bilgileri",
+ "d.ask": "Eyaleti ve ittifakı yaz, öğrenmek istediğini seç",
+ "tag": "İttifak etiketi",
+ "tagHint": "Listeden seçmek için boş bırak",
+ "topic": "Ne öğrenmek istiyorsun?",
+ "q.bear": "Ayı Avı saati",
+ "q.top": "İlk 10 gücü",
+ "q.info": "İttifak bilgileri",
+ "q.moves": "Eyalet değişiklikleri",
+ "q.svs": "SvS rakibi",
+ "again": "Yeniden sor",
+ "pickAl": "#{k} eyaletinden bir ittifak seç.",
+ "noAl": "#{k} eyaletinde [{tag}] ittifakı bulunamadı. Listeden birini seç.",
+ "noBear": "Sonraki Ayı Avı saati henüz kayıtlı değil.",
+ "members": "Üyeler",
+ "leader": "Lider",
+ "asOf": "Veri zamanı: {t}"
 }

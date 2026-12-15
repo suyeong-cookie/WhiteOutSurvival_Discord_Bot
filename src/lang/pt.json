@@ -65,5 +65,22 @@
  "d.rmAl": "Aliança a remover",
  "d.changes": "Jogadores que entraram ou saíram e grandes ganhos de poder em 3 dias",
  "d.state": "Número do estado",
- "d.svs": "Comparar com o adversário de SvS"
+ "d.svs": "Comparar com o adversário de SvS",
+ "askTitle": "Dados do estado e da aliança",
+ "d.ask": "Informe o estado e a aliança e escolha o que quer saber",
+ "tag": "Tag da aliança",
+ "tagHint": "Deixe em branco para escolher em uma lista",
+ "topic": "O que você quer saber?",
+ "q.bear": "Hora da Caça ao Urso",
+ "q.top": "Poder do top 10",
+ "q.info": "Dados da aliança",
+ "q.moves": "Mudanças no estado",
+ "q.svs": "Adversário de SvS",
+ "again": "Perguntar de novo",
+ "pickAl": "Escolha uma aliança do estado #{k}.",
+ "noAl": "A aliança [{tag}] não foi encontrada no estado #{k}. Escolha uma na lista.",
+ "noBear": "A próxima Caça ao Urso ainda não está registrada.",
+ "members": "Membros",
+ "leader": "Líder",
+ "asOf": "Dados de {t}"
 }

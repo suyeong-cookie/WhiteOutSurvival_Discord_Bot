@@ -65,5 +65,22 @@
  "d.rmAl": "Alliance à retirer",
  "d.changes": "Joueurs arrivés ou partis et fortes hausses de puissance sur 3 jours",
  "d.state": "Numéro de région",
- "d.svs": "Comparer avec l’adversaire SvS"
+ "d.svs": "Comparer avec l’adversaire SvS",
+ "askTitle": "Infos région et alliance",
+ "d.ask": "Indiquez une région et une alliance, puis choisissez l'information voulue",
+ "tag": "Tag de l'alliance",
+ "tagHint": "Laissez vide pour choisir dans une liste",
+ "topic": "Que voulez-vous savoir ?",
+ "q.bear": "Heure de la chasse à l'ours",
+ "q.top": "Puissance du top 10",
+ "q.info": "Infos de l'alliance",
+ "q.moves": "Changements de la région",
+ "q.svs": "Adversaire SvS",
+ "again": "Nouvelle question",
+ "pickAl": "Choisissez une alliance de la région #{k}.",
+ "noAl": "L'alliance [{tag}] est introuvable dans la région #{k}. Choisissez-en une dans la liste.",
+ "noBear": "La prochaine chasse à l'ours n'est pas encore enregistrée.",
+ "members": "Membres",
+ "leader": "Chef",
+ "asOf": "Données : {t}"
 }

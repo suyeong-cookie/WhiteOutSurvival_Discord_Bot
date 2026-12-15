@@ -98,3 +98,23 @@ export function svsEmbed(lang, kid, m, usPage, themPage) {
     footer: { text: `🟦 ${t(lang, 'ahead', { k: kid })}  🟥 ${t(lang, 'ahead', { k: m.them.kid })}` },
   };
 }
+
+// ── 질문 창의 답 ──
+export const bearTimes = (lang, al, list) => ({
+  title: `🐻 [${al.tag}] ${t(lang, 'q.bear')}`, color: BEAR,
+  description: list.length ? list.map(b => `**${t(lang, 'trap', { n: b.trap })}** ${when(b.at)}${b.guess ? ` (${t(lang, 'est')})` : ''}`).join('\n') : t(lang, 'noBear'),
+});
+
+export function topEmbed(lang, al, { at, rows }) {
+  const best = rows.filter(r => r.aid === al.aid && r.power).sort((a, b) => b.power - a.power).slice(0, 10);
+  return {
+    title: `💪 [${al.tag}] ${t(lang, 'q.top')}`, color: UP,
+    description: [...(best.length ? best.map((r, i) => `${i + 1}\\. **${safe(r.nick_name)}** · ${ltr(lang, power(lang, r.power))}`) : [t(lang, 'none')]), ...(at ? ['', t(lang, 'asOf', { t: `<t:${Math.floor(at)}:R>` })] : [])].join('\n'),
+  };
+}
+
+export const infoEmbed = (lang, kid, al) => ({
+  title: `📋 [${al.tag}] ${al.name || ''}`.trim(), url: `${PAGE}#/k/${kid}`, color: ICE,
+  description: [`#${kid} · ${t(lang, 'rank', { r: al.rank })}`, `**${t(lang, 'ally')}** ${ltr(lang, power(lang, al.power))}`,
+    `**${t(lang, 'members')}** ${ltr(lang, `${al.count ?? '?'} / ${al.max ?? 100}`)}`, ...(al.leader ? [`**${t(lang, 'leader')}** ${safe(al.leader)}`] : [])].join('\n'),
+});

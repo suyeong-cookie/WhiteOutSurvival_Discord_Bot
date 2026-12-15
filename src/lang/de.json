@@ -65,5 +65,22 @@
  "d.rmAl": "Zu entfernende Allianz",
  "d.changes": "Gekommene und gegangene Spieler und starke Machtzuwächse der letzten 3 Tage",
  "d.state": "Regionsnummer",
- "d.svs": "Mit dem SvS-Gegner vergleichen"
+ "d.svs": "Mit dem SvS-Gegner vergleichen",
+ "askTitle": "Infos zu Region und Allianz",
+ "d.ask": "Region und Allianz eingeben und auswählen, was du wissen möchtest",
+ "tag": "Allianzkürzel",
+ "tagHint": "Leer lassen, um aus einer Liste zu wählen",
+ "topic": "Was möchtest du wissen?",
+ "q.bear": "Zeit der Bärenjagd",
+ "q.top": "Macht der Top 10",
+ "q.info": "Allianzinfos",
+ "q.moves": "Änderungen der Region",
+ "q.svs": "SvS-Gegner",
+ "again": "Neue Frage",
+ "pickAl": "Wähle eine Allianz aus Region #{k}.",
+ "noAl": "Allianz [{tag}] wurde in Region #{k} nicht gefunden. Wähle eine aus der Liste.",
+ "noBear": "Die nächste Bärenjagd ist noch nicht eingetragen.",
+ "members": "Mitglieder",
+ "leader": "Anführer",
+ "asOf": "Datenstand: {t}"
 }

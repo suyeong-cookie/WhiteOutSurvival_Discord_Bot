@@ -65,5 +65,22 @@
  "d.rmAl": "Aliansi yang akan dihapus",
  "d.changes": "Pemain yang masuk atau keluar dan kenaikan kekuatan besar dalam 3 hari terakhir",
  "d.state": "Nomor wilayah",
- "d.svs": "Bandingkan dengan lawan SvS"
+ "d.svs": "Bandingkan dengan lawan SvS",
+ "askTitle": "Info wilayah dan aliansi",
+ "d.ask": "Isi wilayah dan aliansi, lalu pilih yang ingin kamu ketahui",
+ "tag": "Tag aliansi",
+ "tagHint": "Kosongkan untuk memilih dari daftar",
+ "topic": "Apa yang ingin kamu ketahui?",
+ "q.bear": "Waktu berburu beruang",
+ "q.top": "Kekuatan top 10",
+ "q.info": "Info aliansi",
+ "q.moves": "Perubahan wilayah",
+ "q.svs": "Lawan SvS",
+ "again": "Tanya lagi",
+ "pickAl": "Pilih aliansi di wilayah #{k}.",
+ "noAl": "Aliansi [{tag}] tidak ditemukan di wilayah #{k}. Pilih dari daftar.",
+ "noBear": "Waktu berburu beruang berikutnya belum terdaftar.",
+ "members": "Anggota",
+ "leader": "Pemimpin",
+ "asOf": "Data: {t}"
 }

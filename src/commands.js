@@ -22,6 +22,7 @@ export const COMMANDS = [
   cmd('bear', '곰사냥', 'd.bear', { ...manager, options: [
     opt(SUB, 'add', '추가', 'd.add', { options: [opt(S, 'alliance', '연맹', 'd.addAl', { required: true, autocomplete: true })] }),
     opt(SUB, 'remove', '빼기', 'd.remove', { options: [opt(S, 'alliance', '연맹', 'd.rmAl', { required: true, autocomplete: true })] })] }),
+  cmd('ask', '질문', 'd.ask'),
   cmd('changes', '변화', 'd.changes', { options: [state] }),
   cmd('svs', 'svs', 'd.svs', { options: [state] }),
 ];
@@ -57,6 +58,24 @@ async function alliances(env, kids, now) {
   return out;
 }
 
+export async function svsBody(src, lang, kid) {
+  const us = await src.kingdom(kid), m = A.match(us);
+  if (!us) return say(t(lang, 'noData', { k: kid }));
+  return m ? { embeds: [A.svsEmbed(lang, kid, m, us, m.bye ? null : await src.kingdom(m.them.kid).catch(() => null))] } : say(t(lang, 'noSvs', { k: kid }));
+}
+
+export async function changesBody(env, src, lang, kids, now) {
+  const embeds = [], shown = Math.floor(15 / kids.length), since = A.day(now, 3); // 글 하나에 6,000자까지만 된다
+  for (const kid of kids) {
+    const track = await src.track(kid);
+    if (!track) return say(t(lang, 'noData', { k: kid }));
+    const m = A.moves(track, since), up = A.jumps(track, +env.JUMP || 2, since);
+    if (m.in.length || m.out.length) embeds.push(A.movesEmbed(lang, kid, m, shown));
+    if (up.length) embeds.push(A.jumpsEmbed(lang, kid, up, shown));
+  }
+  return embeds.length ? { embeds } : say(t(lang, 'noChange', { ks: list(kids) }));
+}
+
 export async function reply(env, store, i, now = Date.now() / 1000) {
   const { sub, o } = read(i), key = 'room:' + i.guild_id, room = await store.get(key), src = source(env), name = i.data.name;
   if (room) room.lang ||= 'ko'; // 언어를 고를 수 없던 때에 켠 채널
@@ -66,22 +85,11 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
 
   if (name === 'svs') {
     const kid = o.state || room?.kids[0];
-    if (!kid) return say(T('askOne', { cmd: on }));
-    const us = await src.kingdom(kid), m = A.match(us);
-    if (!us) return say(T('noData', { k: kid }));
-    return m ? { embeds: [A.svsEmbed(lang, kid, m, us, m.bye ? null : await src.kingdom(m.them.kid).catch(() => null))] } : say(T('noSvs', { k: kid }));
+    return kid ? svsBody(src, lang, kid) : say(T('askOne', { cmd: on }));
   }
   if (name === 'changes') {
-    const embeds = [], kids = o.state ? [o.state] : room?.kids, shown = Math.floor(15 / (kids?.length || 1)); // 글 하나에 6,000자까지만 된다
-    if (!kids) return say(T('askOne', { cmd: on }));
-    for (const kid of kids) {
-      const track = await src.track(kid);
-      if (!track) return say(T('noData', { k: kid }));
-      const since = A.day(now, 3), m = A.moves(track, since), up = A.jumps(track, +env.JUMP || 2, since);
-      if (m.in.length || m.out.length) embeds.push(A.movesEmbed(lang, kid, m, shown));
-      if (up.length) embeds.push(A.jumpsEmbed(lang, kid, up, shown));
-    }
-    return embeds.length ? { embeds } : say(T('noChange', { ks: list(kids) }));
+    const kids = o.state ? [o.state] : room?.kids;
+    return kids ? changesBody(env, src, lang, kids, now) : say(T('askOne', { cmd: on }));
   }
 
   if (name === 'alerts' && sub === 'on') {

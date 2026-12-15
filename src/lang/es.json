@@ -65,5 +65,22 @@
  "d.rmAl": "Alianza que quitar",
  "d.changes": "Jugadores que llegaron o salieron y grandes subidas de poder en 3 días",
  "d.state": "Número de región",
- "d.svs": "Comparar con el rival de SvS"
+ "d.svs": "Comparar con el rival de SvS",
+ "askTitle": "Datos de región y alianza",
+ "d.ask": "Escribe una región y una alianza y elige qué quieres saber",
+ "tag": "Etiqueta de la alianza",
+ "tagHint": "Déjalo vacío para elegir de una lista",
+ "topic": "¿Qué quieres saber?",
+ "q.bear": "Hora de la caza del oso",
+ "q.top": "Poder del top 10",
+ "q.info": "Datos de la alianza",
+ "q.moves": "Cambios de la región",
+ "q.svs": "Rival de SvS",
+ "again": "Preguntar de nuevo",
+ "pickAl": "Elige una alianza de la región #{k}.",
+ "noAl": "No se encontró la alianza [{tag}] en la región #{k}. Elige una de la lista.",
+ "noBear": "La próxima caza del oso aún no está registrada.",
+ "members": "Miembros",
+ "leader": "Líder",
+ "asOf": "Datos de {t}"
 }

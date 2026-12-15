@@ -65,5 +65,22 @@
  "d.rmAl": "Sojusz do usunięcia",
  "d.changes": "Gracze, którzy przybyli lub odeszli, i duży wzrost siły z ostatnich 3 dni",
  "d.state": "Numer państwa",
- "d.svs": "Porównaj z przeciwnikiem w SvS"
+ "d.svs": "Porównaj z przeciwnikiem w SvS",
+ "askTitle": "Informacje o państwie i sojuszu",
+ "d.ask": "Podaj państwo i sojusz, a potem wybierz, co chcesz sprawdzić",
+ "tag": "Tag sojuszu",
+ "tagHint": "Zostaw puste, aby wybrać z listy",
+ "topic": "Co chcesz sprawdzić?",
+ "q.bear": "Czas polowania na niedźwiedzia",
+ "q.top": "Siła top 10",
+ "q.info": "Informacje o sojuszu",
+ "q.moves": "Zmiany w państwie",
+ "q.svs": "Przeciwnik w SvS",
+ "again": "Zapytaj ponownie",
+ "pickAl": "Wybierz sojusz z państwa #{k}.",
+ "noAl": "Nie znaleziono sojuszu [{tag}] w państwie #{k}. Wybierz z listy.",
+ "noBear": "Termin następnego polowania na niedźwiedzia nie jest jeszcze zapisany.",
+ "members": "Członkowie",
+ "leader": "Lider",
+ "asOf": "Dane z: {t}"
 }

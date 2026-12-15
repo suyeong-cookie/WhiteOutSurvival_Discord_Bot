@@ -5,6 +5,7 @@ import { signed } from '../src/discord.js';
 import { COMMANDS, reply, suggest } from '../src/commands.js';
 import { LANGS, TEXT, power } from '../src/text.js';
 import { tick } from '../src/tick.js';
+import { form, open, panel } from '../src/ask.js';
 
 const T = s => Date.parse(s) / 1000, NOW = T('2026-12-15T04:00:10Z'), clone = structuredClone;
 const track = () => ({
@@ -33,6 +34,8 @@ function world({ post } = {}) {
   globalThis.fetch = async (url, o = {}) => {
     w.calls++;
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
+    const q = url.match(/(?:kingdoms\/(\d+)\?|map\?kid=(\d+))/); // 질문 창이 쓰는 연맹 목록과 지도
+    if (q) { const d = w.data[q[1] ? 'list/' + q[1] : 'cities/' + q[2]]; return d === 'down' ? new Response('', { status: 503 }) : d ? Response.json(d) : new Response('', { status: 404 }); }
     const kid = url.match(/alliance-layer\?kid=(\d+)/)?.[1], v = kid ? raw(w.data['terr/' + kid]) : w.data[url.slice(9).replace('.json', '')];
     return v === 'down' ? new Response('', { status: 503 }) : v ? Response.json(v) : new Response('', { status: 404 });
   };
@@ -246,4 +249,48 @@ test('곰 사냥 시각은 원본에서 읽고, 원본이 안 되면 사이트 �
   assert.deepEqual(await names(), ['3741:501']);
   globalThis.fetch = (u, o) => u.includes('alliance-layer') ? Promise.resolve(Response.json({ ok: false })) : plain(u, o);
   assert.deepEqual(await names(), ['3741:501']);
+});
+
+const people10 = Array.from({ length: 14 }, (_, i) => ({ nick_name: `*유저${i}`, power: 1e8 + i * 1e6, aid: i < 12 ? 501 : 502 }));
+const asked = () => { const w = world(); w.data['list/3741'] = { alliances: [[501, 'EVL', 'EVIL'], [502, 'era', 'Stormfang'], [503, 'ERA', 'NewEra']].map(([aid, abbr, name], i) => ({ aid, abbr, name, power: 3e10 / (i + 1), rank: i + 1, member_count: 90, member_max: 100, leader_name: 'Aylal_ala' })) }; w.data['cities/3741'] = { stats: { location_updated_at: NOW - 600.5 }, cities: people10 }; return w; };
+const submit = (state, tag, topic, lang = 'ko') => ({ type: 5, guild_id: 'g', data: { custom_id: 'ask|' + lang, components: [['state', state], ['tag', tag]].map(([custom_id, value]) => ({ type: 18, component: { type: 4, custom_id, value } })).concat({ type: 18, component: { type: 3, custom_id: 'topic', values: [topic] } }) } });
+const press = (custom_id, values) => ({ type: 3, guild_id: 'g', message: {}, data: { custom_id, values } });
+const ids = b => b.components.map(r => r.components.map(c => c.custom_id));
+
+test('질문 창: 왕국, 연맹, 궁금한 것을 답하면 바로 알려 주고 버튼으로 다른 것도 본다', async () => {
+  const w = asked(), go = i => panel(w.env, i, NOW);
+  let b = await go(submit(' #3741 ', '[evl]', 'bear'));
+  assert.equal(b.embeds[0].title, '🐻 [EVL] 곰 사냥 시각'); assert.match(b.embeds[0].description, new RegExp(`\\*\\*함정 1\\*\\* <t:${T('2026-12-15T04:30:00Z')}:F>`));
+  assert.deepEqual(ids(b), [['bear', 'top', 'info', 'moves', 'svs'].map(k => `ask|ko|3741|501|${k}`), ['ask|ko|3741||again']]);
+  b = await go(press('ask|ko|3741|501|top')); const lines = b.embeds[0].description.split('\n');
+  assert.equal(lines.length, 12); assert.match(lines[0], /^1\\\. \*\*\u2068\\\*유저11\u2069\*\* · 1억 1,100만$/); assert.match(lines[11], /<t:\d+:R> 자료/);
+  assert.match((await go(press('ask|ko|3741|501|info'))).embeds[0].description, /왕국 1위\n\*\*연맹 전투력\*\* 300억\n\*\*인원\*\* 90 \/ 100\n\*\*맹주\*\*/);
+  assert.match((await go(press('ask|ko|3741|501|moves'))).embeds[0].title, /왕국 #3741 들어온 유저/);
+  assert.match((await go(press('ask|ko|3741|501|svs'))).embeds[0].title, /#3741 대 #3729/);
+  assert.equal((await go(submit('3741', 'era', 'bear'))).embeds[0].description, '다음 곰 사냥 시각이 아직 등록되지 않았습니다.', '대소문자까지 같은 연맹이 먼저다');
+});
+
+test('질문 창: 연맹을 비우거나 틀리면 목록에서 고르고, 없는 왕국이면 다시 묻는다', async () => {
+  const w = asked(), go = i => panel(w.env, i, NOW), values = b => b.components[0].components[0].options?.map(o => o.value);
+  let b = await go(submit('3741', '', 'top')); assert.equal(b.content, '왕국 #3741의 연맹을 골라 주세요.'); assert.deepEqual(values(b), ['501', '502', '503']);
+  assert.equal((await go(press(b.components[0].components[0].custom_id, ['502']))).embeds[0].title, '💪 [era] 전투력 상위 10명');
+  b = await go(submit('3741', 'Era', 'top')); assert.deepEqual(values(b), ['502', '503'], '대소문자만 다른 연맹이 둘이면 고르게 한다');
+  b = await go(submit('3741', 'zz@everyone', 'top')); assert.match(b.content, /\\@everyone.*찾지 못했습니다/); assert.equal(values(b).length, 3);
+  for (const bad of ['99999', '왕국', '', '0']) { b = await go(submit(bad, 'EVL', 'top')); assert.match(b.content, /찾지 못했습니다/); assert.deepEqual(b.embeds, []); assert.equal(b.components.length, 1); }
+  w.data['list/3741'] = 'down'; await assert.rejects(go(submit('3741', 'EVL', 'top')));
+});
+
+test('질문 창은 채널 언어로 뜨고, 어느 언어에서도 길이 제한 안에 든다', async () => {
+  const w = asked(); await on(w, { lang: 'ja' });
+  assert.equal((await open(w.store, { type: 2, guild_id: 'g', locale: 'ko', data: { name: 'ask' } })).data.title, TEXT.ja.askTitle);
+  assert.equal((await open(w.store, { type: 2, guild_id: 'x', locale: 'ko', data: { name: 'ask' } })).data.title, TEXT.ko.askTitle);
+  const again = await open(w.store, press('ask|de|3741||again')); assert.equal(again.data.title, TEXT.de.askTitle); assert.equal(again.data.components[0].component.value, '3741');
+  for (const lang in LANGS) {
+    const { data } = form(lang); assert.ok(data.title.length <= 45, lang);
+    for (const c of data.components) { assert.ok(c.label.length <= 45 && (c.description || '').length <= 100, lang); for (const o of c.component.options || []) assert.ok(o.label.length <= 100); }
+    for (const k of ['bear', 'top', 'info', 'moves', 'svs']) {
+      const b = await panel(w.env, submit('3741', 'EVL', k, lang), NOW); assert.doesNotMatch(JSON.stringify(b), /undefined|\{\w+\}/, lang + k);
+      for (const r of b.components) for (const c of r.components) assert.ok(c.label.length <= 80 && c.custom_id.length <= 100, lang);
+    }
+  }
 });

@@ -20,6 +20,9 @@ export function source(env) {
     track: kid => once(`${site}track/${kid}.json`, 300),
     // 곰 사냥 시각. 사이트에는 일부 왕국만 있어서 원본을 먼저 읽고, 원본이 안 되면 사이트 것을 쓴다
     terr: kid => once(`${stats}map/alliance-layer?kid=${kid}`, 1800).then(layer, () => null).then(t => t || once(`${site}terr/${kid}.json`, 300)),
+    // 왕국의 연맹 200개(전투력 순서)와 지도에 있는 유저. 왕국이 없으면 null
+    alliances: kid => once(`${stats}kingdoms/${kid}?players=1&alliances=200`, 900).then(j => j && (j.alliances || []).map(a => ({ aid: a.aid, tag: a.abbr, name: a.name, power: a.power, rank: a.rank, count: a.member_count, max: a.member_max, leader: a.leader_name }))),
+    cities: kid => once(`${stats}map?kid=${kid}&layers=cities&limit=50000`, 1800).then(j => j && { at: j.stats?.location_updated_at, rows: j.cities || [] }),
     kingdom: kid => once(`${stats}kingdoms/${kid}`, 900), // SvS 상대와 왕국 전력 (호출 한도 없는 공개 주소)
   };
 }

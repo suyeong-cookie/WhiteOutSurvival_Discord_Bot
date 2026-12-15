@@ -65,5 +65,22 @@
  "d.rmAl": "Alleanza da rimuovere",
  "d.changes": "Giocatori entrati o usciti e forti aumenti di potenza negli ultimi 3 giorni",
  "d.state": "Numero di stato",
- "d.svs": "Confronta con l’avversario SvS"
+ "d.svs": "Confronta con l’avversario SvS",
+ "askTitle": "Info su stato e alleanza",
+ "d.ask": "Indica uno stato e un’alleanza e scegli cosa vuoi sapere",
+ "tag": "Tag dell’alleanza",
+ "tagHint": "Lascia vuoto per scegliere da un elenco",
+ "topic": "Cosa vuoi sapere?",
+ "q.bear": "Ora della caccia all’orso",
+ "q.top": "Potenza top 10",
+ "q.info": "Info sull’alleanza",
+ "q.moves": "Cambiamenti dello stato",
+ "q.svs": "Avversario SvS",
+ "again": "Nuova domanda",
+ "pickAl": "Scegli un’alleanza dello stato #{k}.",
+ "noAl": "L’alleanza [{tag}] non è stata trovata nello stato #{k}. Scegline una dall’elenco.",
+ "noBear": "La prossima caccia all’orso non è ancora registrata.",
+ "members": "Membri",
+ "leader": "Leader",
+ "asOf": "Dati: {t}"
 }

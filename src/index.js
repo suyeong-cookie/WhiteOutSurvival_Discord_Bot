@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import * as ask from './ask.js';
 import { signed } from './discord.js';
 import { isPrivate, respond, suggest } from './commands.js';
 import { tick } from './tick.js';
@@ -19,6 +20,11 @@ export default {
     const i = JSON.parse(body);
     if (i.type === 1) return Response.json({ type: 1 });
     if (i.type === 4) return Response.json({ type: 8, data: { choices: await suggest(env, open(env), i).catch(() => []) } });
+    if (ask.opens(i)) return Response.json(await ask.open(open(env), i));
+    if (i.type === 3 || i.type === 5) { // 단추를 누르면 그 글을 고치고, 질문 창을 처음 보내면 새 글을 쓴다
+      ctx.waitUntil(ask.show(env, i));
+      return Response.json({ type: i.message ? 6 : 5 });
+    }
     if (i.type !== 2) return new Response('unknown', { status: 400 });
     ctx.waitUntil(respond(env, open(env), i)); // 자료를 받는 동안 '생각 중'으로 보이고, 다 되면 답으로 바뀐다
     return Response.json({ type: 5, data: isPrivate(i) ? { flags: 64 } : {} });

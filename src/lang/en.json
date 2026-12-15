@@ -65,5 +65,22 @@
  "d.rmAl": "Alliance to remove",
  "d.changes": "Players who joined or left and big power gains in the last 3 days",
  "d.state": "State number",
- "d.svs": "Compare with the SvS opponent"
+ "d.svs": "Compare with the SvS opponent",
+ "askTitle": "State and alliance info",
+ "d.ask": "Enter a state and alliance, then choose what you want to know",
+ "tag": "Alliance tag",
+ "tagHint": "Leave blank to pick from a list",
+ "topic": "What do you want to know?",
+ "q.bear": "Bear Hunt time",
+ "q.top": "Top 10 power",
+ "q.info": "Alliance info",
+ "q.moves": "State changes",
+ "q.svs": "SvS opponent",
+ "again": "Ask again",
+ "pickAl": "Choose an alliance in state #{k}.",
+ "noAl": "Alliance [{tag}] was not found in state #{k}. Choose one from the list.",
+ "noBear": "The next Bear Hunt time is not registered yet.",
+ "members": "Members",
+ "leader": "Leader",
+ "asOf": "Data from {t}"
 }
