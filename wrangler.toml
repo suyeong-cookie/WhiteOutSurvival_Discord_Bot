@@ -1,0 +1,20 @@
+name = "wos-discord-bot"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[vars]
+KINGDOMS = "3741 3730" # /알림 켜기 에서 왕국을 적지 않으면 쓰는 왕국
+JUMP = "2"             # 하루에 전투력이 몇 % 넘게 오르면 알릴지
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# 서버(길드)마다 고른 채널과 이미 보낸 알림을 적어 두는 저장소
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]

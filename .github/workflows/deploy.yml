@@ -1,0 +1,55 @@
+name: 봇 올리기
+
+# 시험을 통과하면 봇을 Cloudflare 에 올리고 디스코드에 연결한다.
+# 저장소 비밀 값 두 개가 필요하다: DISCORD_TOKEN, CLOUDFLARE_API_TOKEN
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: [README.md, "docs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.DISCORD_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm test
+      - if: env.READY != 'true'
+        run: echo "::notice::비밀 값 DISCORD_TOKEN, CLOUDFLARE_API_TOKEN 을 넣은 뒤 다시 실행하세요"
+      - name: 봇 정보 확인
+        if: env.READY == 'true'
+        run: node scripts/setup.mjs app
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      - name: Cloudflare 에 올리기
+        if: env.READY == 'true'
+        run: |
+          set -o pipefail
+          # 공개 기록에 이메일과 계정 번호가 남지 않게 가린다
+          hide() { sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/***/g; s/[0-9a-f]{32}/***/g'; }
+          run() { npx --yes wrangler@4 "$@" 2>&1 | hide | tee -a "$RUNNER_TEMP/out.txt"; }
+          run deploy --var "PUBLIC_KEY:$PUBLIC_KEY"
+          printf %s "$DISCORD_TOKEN" | run secret put DISCORD_TOKEN
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/out.txt" | head -1)
+          test -n "$url"
+          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      - name: 디스코드에 연결
+        if: env.READY == 'true'
+        run: node scripts/setup.mjs connect "$WORKER_URL"
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
