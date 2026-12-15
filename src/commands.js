@@ -9,8 +9,8 @@ const S = 3, I = 4, CH = 7, SUB = 1, MANAGER = '32', base = { contexts: [0], int
 export const COMMANDS = [
   { ...base, name: '알림', description: '왕국 알림 설정', default_member_permissions: MANAGER, options: [
     { type: SUB, name: '켜기', description: '이 채널에 알림을 올립니다', options: [
-      { type: CH, name: '채널', description: '적지 않으면 지금 채널', channel_types: [0, 5] },
-      { type: S, name: '왕국', description: '왕국 번호, 최대 3개 (예: 3741 3730)' }] },
+      { type: S, name: '왕국', description: '왕국 번호를 입력하세요. 최대 3개 (예: 3741 3730)', required: true },
+      { type: CH, name: '채널', description: '적지 않으면 지금 채널', channel_types: [0, 5] }] },
     { type: SUB, name: '끄기', description: '알림을 끄고 설정을 지웁니다' },
     { type: SUB, name: '상태', description: '지금 설정과 다음 곰 사냥 시각을 봅니다' }] },
   { ...base, name: '곰사냥', description: '곰 사냥 30분 전 알림을 받을 연맹', default_member_permissions: MANAGER, options: [
@@ -22,9 +22,9 @@ export const COMMANDS = [
 export const isPrivate = i => ['알림', '곰사냥'].includes(i.data.name); // 설정 답은 입력한 사람에게만 보인다
 
 const numbers = s => [...new Set(String(s || '').match(/\d+/g) || [])].map(Number).filter(n => n > 0 && n < 1e5);
-const home = (env, room) => room?.kids || numbers(env.KINGDOMS);
 const kst = t => new Date((t + 9 * 3600) * 1000).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ');
-const say = content => ({ content });
+const say = content => ({ content }), ASK = `왕국 번호를 입력하세요. 최대 ${MAX_KIDS}개까지 됩니다. 예: 3741 3730`;
+const ASK_ONE = '왕국 번호를 입력하세요. `/알림 켜기`로 왕국을 정해 두면 다음부터는 적지 않아도 됩니다.';
 
 function read(i) {
   const sub = i.data.options?.find(o => o.type === SUB), opts = sub ? sub.options : i.data.options;
@@ -35,7 +35,7 @@ function read(i) {
 export async function suggest(env, store, i, now = Date.now() / 1000) {
   const { sub, opt } = read(i), typed = String(opt['연맹'] || '').trim().toLowerCase(), room = await store.get('room:' + i.guild_id);
   if (sub === '빼기') return (room?.bears || []).map(([kid, aid, tag]) => ({ name: `[${tag}] 왕국 #${kid}`, value: `${kid}:${aid}` }));
-  return (await alliances(env, home(env, room), now))
+  return (await alliances(env, room?.kids || [], now))
     .filter(a => `${a.tag} ${a.name}`.toLowerCase().includes(typed)).slice(0, 25)
     .map(a => ({ name: `[${a.tag}] ${a.name ? a.name.trim().slice(0, 40) + ' ' : ''}· #${a.kid} · 다음 ${a.next.map(b => `함정 ${b.trap} ${kst(b.at)}`).join(', ')}`.slice(0, 100), value: `${a.kid}:${a.aid}` }));
 }
@@ -53,12 +53,15 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
   const { sub, opt } = read(i), key = 'room:' + i.guild_id, room = await store.get(key), src = source(env);
   const cmd = i.data.name;
   if (cmd === 'svs') {
-    const kid = opt['왕국'] || home(env, room)[0], us = await src.kingdom(kid), m = A.match(us);
+    const kid = opt['왕국'] || room?.kids[0];
+    if (!kid) return say(ASK_ONE);
+    const us = await src.kingdom(kid), m = A.match(us);
     if (!us) return say(`왕국 #${kid} 자료를 찾지 못했습니다.`);
     return m ? { embeds: [A.svsEmbed(kid, m, us, m.bye ? null : await src.kingdom(m.them.kid).catch(() => null))] } : say(`왕국 #${kid}의 SvS 상대가 아직 정해지지 않았습니다.`);
   }
   if (cmd === '변화') {
-    const embeds = [], kids = opt['왕국'] ? [opt['왕국']] : home(env, room), shown = Math.floor(15 / kids.length); // 글 하나에 6,000자까지만 된다
+    const embeds = [], kids = opt['왕국'] ? [opt['왕국']] : room?.kids, shown = Math.floor(15 / (kids?.length || 1)); // 글 하나에 6,000자까지만 된다
+    if (!kids) return say(ASK_ONE);
     for (const kid of kids) {
       const t = await src.track(kid);
       if (!t) return say(`왕국 #${kid} 자료를 찾지 못했습니다.`);
@@ -69,8 +72,8 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
     return embeds.length ? { embeds } : say(`최근 3일 동안 왕국 ${kids.map(k => '#' + k).join(', ')}에 알릴 변화가 없습니다.`);
   }
   if (cmd === '알림' && sub === '켜기') {
-    const kids = opt['왕국'] ? numbers(opt['왕국']) : home(env, room), channel = opt['채널'] || i.channel_id;
-    if (!kids.length || kids.length > MAX_KIDS) return say(`왕국 번호를 1개에서 ${MAX_KIDS}개까지 적어 주세요. 예: 3741 3730`);
+    const kids = numbers(opt['왕국']), channel = opt['채널'] || i.channel_id;
+    if (!kids.length || kids.length > MAX_KIDS) return say(ASK);
     if (!room && (await store.list('room:')).length >= MAX_ROOMS) return say('이 봇이 맡을 수 있는 디스코드 서버 수를 넘었습니다.');
     for (const kid of kids) if (!await src.track(kid)) return say(`왕국 #${kid} 자료를 찾지 못했습니다. 번호를 확인해 주세요.`);
     try {

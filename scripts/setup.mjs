@@ -25,5 +25,5 @@ else if (mode === 'connect') {
   }
   console.log('봇 주소 등록');
   const invite = `https://discord.com/oauth2/authorize?client_id=${app.id}&scope=bot+applications.commands&permissions=19456`;
-  write(process.env.GITHUB_STEP_SUMMARY, `## 봇이 준비됐습니다\n\n[디스코드 서버에 봇 초대하기](${invite})\n\n초대한 뒤 알림을 받을 채널에서 \`/알림 켜기\`를 입력하세요.`);
+  write(process.env.GITHUB_STEP_SUMMARY, `## 봇이 준비됐습니다\n\n[디스코드 서버에 봇 초대하기](${invite})\n\n초대한 뒤 알림을 받을 채널에서 \`/알림 켜기\`를 입력하고 왕국 번호를 적으세요.`);
 } else process.exit(2);

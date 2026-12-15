@@ -26,7 +26,7 @@ const page = (season, opp) => ({ kvk_matchup: { season, bye: false, war_start: '
 function world({ post } = {}) {
   const w = { data: { 'track/3741': track(), 'track/3730': { ...track(), in: [], out: [], p: {} }, 'terr/3741': terr(), 'terr/3730': null, 'kingdoms/3741': page(47, 3729), 'kingdoms/3730': null, 'kingdoms/3729': page(47, 3741), 'kingdoms/3800': page(48, 3741) }, sent: [], map: new Map() };
   w.store = { get: async k => clone(w.map.get(k)), put: async (k, v) => void w.map.set(k, clone(v)), drop: async ks => ks.forEach(k => w.map.delete(k)), list: async p => clone([...w.map].filter(([k]) => k.startsWith(p))) };
-  w.env = { KINGDOMS: '3741 3730', JUMP: '2', DISCORD_TOKEN: 't', DISCORD_API: 'http://d', SITE_DATA: 'http://s/', STATS_API: 'http://s/' };
+  w.env = { JUMP: '2', DISCORD_TOKEN: 't', DISCORD_API: 'http://d', SITE_DATA: 'http://s/', STATS_API: 'http://s/' };
   globalThis.fetch = async (url, o = {}) => {
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
     const v = w.data[url.slice(9).replace('.json', '')];
@@ -115,7 +115,9 @@ test('명령어로 켜고, 연맹을 고르고, 끈다', async () => {
   const w = world(), run = async (...a) => (await reply(w.env, w.store, cmd(...a), NOW)).content;
   assert.match(await run('곰사냥', '추가', { 연맹: 'EVL' }), /먼저/);
   assert.match(await run('알림', '켜기', { 왕국: '3741 9999' }), /#9999 자료를 찾지 못했습니다/);
-  assert.match(await run('알림', '켜기'), /알림을 켰습니다/);
+  assert.match(await run('알림', '켜기'), /왕국 번호를 입력하세요/); assert.equal(w.map.size, 0);
+  assert.match(await run('알림', '켜기', { 왕국: '우리 왕국' }), /왕국 번호를 입력하세요/);
+  assert.match(await run('알림', '켜기', { 왕국: '3741 3730' }), /알림을 켰습니다/);
   assert.equal(w.sent[0].path, '/channels/c/messages');
   const list = await suggest(w.env, w.store, cmd('곰사냥', '추가', { 연맹: 'ev' }), NOW);
   assert.deepEqual(list.map(x => x.value), ['3741:501']); assert.match(list[0].name, /함정 1 12\/15 13:30/);
@@ -128,9 +130,12 @@ test('명령어로 켜고, 연맹을 고르고, 끈다', async () => {
   assert.match(await run('알림', '끄기'), /껐습니다/); assert.equal(w.map.size, 0);
 });
 
-test('변화와 svs 는 알림을 켜지 않아도 답한다', async () => {
+test('변화와 svs 는 왕국을 적거나 알림을 켜 두면 답하고, 아니면 왕국을 묻는다', async () => {
   const w = world();
-  assert.equal((await reply(w.env, w.store, cmd('변화', null), NOW)).embeds.length, 2);
+  for (const name of ['변화', 'svs']) assert.match((await reply(w.env, w.store, cmd(name, null), NOW)).content, /왕국 번호를 입력하세요/);
+  assert.equal((await reply(w.env, w.store, cmd('변화', null, { 왕국: 3741 }), NOW)).embeds.length, 2);
+  await on(w); assert.equal((await reply(w.env, w.store, cmd('변화', null), NOW)).embeds.length, 2);
+  assert.match((await reply(w.env, w.store, cmd('svs', null), NOW)).embeds[0].title, /#3741/);
   assert.match((await reply(w.env, w.store, cmd('svs', null, { 왕국: 3741 }), NOW)).embeds[0].title, /#3741 대 #3729/);
   assert.match((await reply(w.env, w.store, cmd('svs', null, { 왕국: 5 }), NOW)).content, /찾지 못했습니다/);
 });
@@ -148,6 +153,7 @@ test('글이 디스코드 길이 제한을 넘지 않는다', async () => {
 test('명령어 모양이 디스코드 규칙에 맞는다', () => {
   const walk = o => { assert.match(o.name, /^[-_\p{L}\p{N}]{1,32}$/u); assert.ok(o.description.length <= 100); o.options?.forEach(walk); };
   COMMANDS.forEach(walk);
+  const start = COMMANDS[0].options[0].options; assert.deepEqual(start.map(o => [o.name, !!o.required]), [['왕국', true], ['채널', false]], '꼭 적는 칸이 앞에 와야 한다');
 });
 
 test('서명이 맞지 않는 요청은 받지 않는다', async () => {
