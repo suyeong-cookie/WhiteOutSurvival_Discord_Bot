@@ -82,5 +82,14 @@
  "noBear": "Die nächste Bärenjagd ist noch nicht eingetragen.",
  "members": "Mitglieder",
  "leader": "Anführer",
- "asOf": "Datenstand: {t}"
+ "asOf": "Datenstand: {t}",
+ "chg": "Änderung ({n} T.)",
+ "pw": "Macht",
+ "recruit": "Rekrutierung",
+ "join": "Beitritt",
+ "open": "Offen für alle",
+ "apply": "Genehmigung nötig",
+ "minF": "Mindestofen",
+ "minP": "Mindestmacht",
+ "anyLang": "Alle Sprachen"
 }

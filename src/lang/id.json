@@ -82,5 +82,14 @@
  "noBear": "Waktu berburu beruang berikutnya belum terdaftar.",
  "members": "Anggota",
  "leader": "Pemimpin",
- "asOf": "Data: {t}"
+ "asOf": "Data: {t}",
+ "chg": "Perubahan {n} hari",
+ "pw": "Kekuatan",
+ "recruit": "Perekrutan",
+ "join": "Cara bergabung",
+ "open": "Terbuka",
+ "apply": "Perlu persetujuan",
+ "minF": "Tungku minimum",
+ "minP": "Kekuatan minimum",
+ "anyLang": "Semua bahasa"
 }

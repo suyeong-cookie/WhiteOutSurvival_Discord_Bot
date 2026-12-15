@@ -2,19 +2,33 @@
 import { PAGE } from './alerts.js';
 import { spend } from './discord.js';
 
-async function json(env, url, ttl) {
+async function json(env, url, ttl, parse = res => res.json()) {
   spend(env);
   const res = await fetch(url, { headers: { 'User-Agent': 'wos-server-compare/1.0', Accept: 'application/json' }, cf: { cacheTtl: ttl, cacheEverything: true } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`${res.status} ${url}`);
-  return res.json();
+  return parse(res);
+}
+
+// 연맹 상세는 연맹원까지 1.5MB 라서 앞부분의 연맹 정보만 읽고 끊는다
+async function head(res) {
+  const body = res.body.getReader(), dec = new TextDecoder();
+  let s = '', end = -1;
+  while (end < 0 && s.length < 1e5) {
+    const { done, value } = await body.read();
+    if (done) break;
+    s += dec.decode(value, { stream: true });
+    end = s.search(/,\s*"members":\s*\[/);
+  }
+  body.cancel().catch(() => {});
+  return JSON.parse(end < 0 ? s : s.slice(0, end) + '}').alliance;
 }
 
 // 원본 지도 자료에서 연맹과 사냥 함정만 남긴다. a: [연맹 ID, 태그, 이름], t: [x, y, 연맹 순번, 함정 종류, 지난 사냥, 다음 사냥]
 const layer = j => j?.ts && j.t ? { ts: j.ts, a: j.a.map(a => [a[0], a[1], a[4]]), t: j.t.map(r => [r[0], r[1], r[2], r[3], r[5], r[8]]) } : null;
 
 export function source(env) {
-  const saved = new Map(), once = (url, ttl) => saved.get(url) || saved.set(url, json(env, url, ttl)).get(url);
+  const saved = new Map(), once = (url, ttl, parse) => saved.get(url) || saved.set(url, json(env, url, ttl, parse)).get(url);
   const site = env.SITE_DATA || PAGE + 'data/', stats = env.STATS_API || 'https://whiteoutstats.com/api/';
   return {
     track: kid => once(`${site}track/${kid}.json`, 300),
@@ -23,6 +37,9 @@ export function source(env) {
     // 왕국의 연맹 200개(전투력 순서)와 지도에 있는 유저. 왕국이 없으면 null
     alliances: kid => once(`${stats}kingdoms/${kid}?players=1&alliances=200`, 900).then(j => j && (j.alliances || []).map(a => ({ aid: a.aid, tag: a.abbr, name: a.name, power: a.power, rank: a.rank, count: a.member_count, max: a.member_max, leader: a.leader_name }))),
     cities: kid => once(`${stats}map?kid=${kid}&layers=cities&limit=50000`, 1800).then(j => j && { at: j.stats?.location_updated_at, rows: j.cities || [] }),
+    // 연맹의 날짜별 전투력과 인원(사이트가 날마다 쌓는 기록), 모집 정보. 없으면 빼고 보여 준다
+    daily: kid => once(`${site}ally/${kid}.json`, 300).catch(() => null),
+    recruit: aid => once(`${stats}alliances/${aid}`, 3600, head).catch(() => null),
     kingdom: kid => once(`${stats}kingdoms/${kid}`, 900), // SvS 상대와 왕국 전력 (호출 한도 없는 공개 주소)
   };
 }

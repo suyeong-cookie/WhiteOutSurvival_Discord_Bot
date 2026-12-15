@@ -113,8 +113,28 @@ export function topEmbed(lang, al, { at, rows }) {
   };
 }
 
-export const infoEmbed = (lang, kid, al) => ({
-  title: `📋 [${al.tag}] ${al.name || ''}`.trim(), url: `${PAGE}#/k/${kid}`, color: ICE,
-  description: [`#${kid} · ${t(lang, 'rank', { r: al.rank })}`, `**${t(lang, 'ally')}** ${ltr(lang, power(lang, al.power))}`,
-    `**${t(lang, 'members')}** ${ltr(lang, `${al.count ?? '?'} / ${al.max ?? 100}`)}`, ...(al.leader ? [`**${t(lang, 'leader')}** ${safe(al.leader)}`] : [])].join('\n'),
+// daily.a[연맹 ID]: [태그, 이름, 깃발, [날짜별 전투력(백만)], [날짜별 인원]]
+function changes(lang, daily, aid) {
+  const [, , , p, m] = daily?.a?.[aid] || [], last = (p?.length || 0) - 1;
+  if (!(p?.[last] > 0)) return [];
+  const day = i => Date.parse(daily.days[i]) / 864e5, sign = (v, f) => ltr(lang, (v < 0 ? '-' : '+') + f(Math.abs(v)));
+  return [1, 7, 30].flatMap(n => {
+    const i = p.findLastIndex((v, i) => v != null && day(i) <= day(last) - n), d = day(last) - day(i);
+    return i < 0 || d >= n + 2 ? [] : `**${t(lang, 'chg', { n: d })}** ${t(lang, 'pw')} ${sign((p[last] - p[i]) * 1e6, v => power(lang, v))} · ${t(lang, 'members')} ${sign(m[last] - m[i], String)}`;
+  });
+}
+const CODES = ['en', 'ko', 'ja', 'zh-Hans', 'zh-Hant', 'de', 'fr', 'es', 'pt', 'ru', 'tr', 'it', 'pl', 'th', 'id', 'ar', 'vi', 'nl', 'uk', 'ms'];
+const names = lang => new Intl.DisplayNames(lang, { type: 'language' });
+function recruiting(lang, r) {
+  if (!r?.public_label) return [];
+  const lv = r.condition_level, code = CODES.find(c => names('en').of(c) === r.language_label), line = (key, v) => `${t(lang, key)}: ${v}`;
+  return [`**${t(lang, 'recruit')}**`, line('join', { Open: t(lang, 'open'), 'Apply Only': t(lang, 'apply') }[r.public_label] || safe(r.public_label)),
+    [lv && line('minF', lv >= 35 ? `FC${Math.floor((lv - 30) / 5)}` : lv), r.condition_power && line('minP', ltr(lang, power(lang, r.condition_power)))].filter(Boolean).join(' · '),
+    r.language_label && line('language', r.language_label === 'All languages' ? t(lang, 'anyLang') : code ? names(lang).of(code) : safe(r.language_label))].filter(Boolean);
+}
+export const infoEmbed = (lang, kid, al, daily, recruit) => ({
+  title: `📋 [${al.tag}] ${al.name || ''}`.trim(), url: `${PAGE}#/k/${kid}/a/${al.aid}`, color: ICE,
+  description: [[`#${kid} · ${t(lang, 'rank', { r: al.rank })}`, `**${t(lang, 'ally')}** ${ltr(lang, power(lang, al.power))}`,
+    `**${t(lang, 'members')}** ${ltr(lang, `${al.count ?? '?'} / ${al.max ?? 100}`)}`, ...(al.leader ? [`**${t(lang, 'leader')}** ${safe(al.leader)}`] : [])],
+  changes(lang, daily, al.aid), recruiting(lang, recruit)].filter(b => b.length).map(b => b.join('\n')).join('\n\n'),
 });

@@ -82,5 +82,14 @@
  "noBear": "La prochaine chasse à l'ours n'est pas encore enregistrée.",
  "members": "Membres",
  "leader": "Chef",
- "asOf": "Données : {t}"
+ "asOf": "Données : {t}",
+ "chg": "Évolution ({n} j)",
+ "pw": "Puissance",
+ "recruit": "Recrutement",
+ "join": "Mode d’adhésion",
+ "open": "Entrée libre",
+ "apply": "Approbation requise",
+ "minF": "Fournaise minimale",
+ "minP": "Puissance minimale",
+ "anyLang": "Toutes les langues"
 }

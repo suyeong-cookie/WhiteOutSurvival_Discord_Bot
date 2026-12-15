@@ -82,5 +82,14 @@
  "noBear": "The next Bear Hunt time is not registered yet.",
  "members": "Members",
  "leader": "Leader",
- "asOf": "Data from {t}"
+ "asOf": "Data from {t}",
+ "chg": "{n}-day change",
+ "pw": "Power",
+ "recruit": "Recruitment",
+ "join": "How to join",
+ "open": "Open to all",
+ "apply": "Approval needed",
+ "minF": "Minimum furnace",
+ "minP": "Minimum power",
+ "anyLang": "All languages"
 }

@@ -36,6 +36,8 @@ function world({ post } = {}) {
     if (url.startsWith('http://d')) { const r = post?.(w); if (r) return r; w.sent.push({ path: url.slice(8), ...JSON.parse(o.body) }); return Response.json({ id: '1' }); }
     const q = url.match(/(?:kingdoms\/(\d+)\?|map\?kid=(\d+))/); // 질문 창이 쓰는 연맹 목록과 지도
     if (q) { const d = w.data[q[1] ? 'list/' + q[1] : 'cities/' + q[2]]; return d === 'down' ? new Response('', { status: 503 }) : d ? Response.json(d) : new Response('', { status: 404 }); }
+    const al = url.match(/\/alliances\/(\d+)$/)?.[1]; // 연맹 상세는 연맹원까지 1.5MB 라서 앞부분만 읽어야 한다
+    if (al) { const d = w.data['detail/' + al]; return d ? new Response(`{"ok": true, "alliance": ${JSON.stringify(d)}, "members": [${'{"a":1},'.repeat(5e5)} 끊긴 자료`) : new Response('', { status: 404 }); }
     const kid = url.match(/alliance-layer\?kid=(\d+)/)?.[1], v = kid ? raw(w.data['terr/' + kid]) : w.data[url.slice(9).replace('.json', '')];
     return v === 'down' ? new Response('', { status: 503 }) : v ? Response.json(v) : new Response('', { status: 404 });
   };
@@ -278,6 +280,19 @@ test('질문 창: 연맹을 비우거나 틀리면 목록에서 고르고, 없�
   b = await go(submit('3741', 'zz@everyone', 'top')); assert.match(b.content, /\\@everyone.*찾지 못했습니다/); assert.equal(values(b).length, 3);
   for (const bad of ['99999', '왕국', '', '0']) { b = await go(submit(bad, 'EVL', 'top')); assert.match(b.content, /찾지 못했습니다/); assert.deepEqual(b.embeds, []); assert.equal(b.components.length, 1); }
   w.data['list/3741'] = 'down'; await assert.rejects(go(submit('3741', 'EVL', 'top')));
+});
+
+test('연맹 정보에 날짜별 변화와 모집 정보를 붙인다', async () => {
+  const w = asked(), info = async (lang = 'ko') => (await panel(w.env, press(`ask|${lang}|3741|501|info`), NOW)).embeds[0];
+  w.data['ally/3741'] = { days: ['2026-12-08', '2026-12-13', '2026-12-14', '2026-12-15'], a: { 501: ['EVL', 'EVIL', '005', [28000, null, 30500, 30000], [80, null, 91, 90]], 502: ['era', '', '', [1, 1, 1, null], [3, 3, 3, null]] } };
+  w.data['detail/501'] = { public_label: 'Apply Only', condition_level: 45, condition_power: 160000000, language_label: 'Korean', manifesto: '"members": [' };
+  const e = await info(); assert.equal(e.url.split('#')[1], '/k/3741/a/501');
+  assert.equal(e.description.split('\n\n')[1], '**1일 변화** 전투력 -5억 · 인원 -1\n**7일 변화** 전투력 +20억 · 인원 +10');
+  assert.equal(e.description.split('\n\n')[2], '**모집 정보**\n가입 방식: 승인 필요\n최소 용광로: FC3 · 최소 전투력: 1억 6,000만\n언어: 한국어');
+  w.data['detail/501'] = { public_label: 'Open', condition_level: 1, condition_power: 0, language_label: 'All languages' };
+  assert.match((await info()).description, /가입 방식: 바로 가입\n최소 용광로: 1\n언어: 모든 언어$/);
+  for (const lang in LANGS) assert.doesNotMatch(JSON.stringify(await info(lang)), /undefined|null|\{\w+\}/, lang);
+  delete w.data['ally/3741']; delete w.data['detail/501']; assert.equal((await info()).description.split('\n\n').length, 1, '없는 자료는 빼고 보여 준다');
 });
 
 test('질문 창은 채널 언어로 뜨고, 어느 언어에서도 길이 제한 안에 든다', async () => {

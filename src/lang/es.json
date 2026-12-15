@@ -82,5 +82,14 @@
  "noBear": "La próxima caza del oso aún no está registrada.",
  "members": "Miembros",
  "leader": "Líder",
- "asOf": "Datos de {t}"
+ "asOf": "Datos de {t}",
+ "chg": "Cambio ({n} d)",
+ "pw": "Poder",
+ "recruit": "Reclutamiento",
+ "join": "Cómo unirse",
+ "open": "Entrada libre",
+ "apply": "Requiere aprobación",
+ "minF": "Horno mínimo",
+ "minP": "Poder mínimo",
+ "anyLang": "Todos los idiomas"
 }

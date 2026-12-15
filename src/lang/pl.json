@@ -82,5 +82,14 @@
  "noBear": "Termin następnego polowania na niedźwiedzia nie jest jeszcze zapisany.",
  "members": "Członkowie",
  "leader": "Lider",
- "asOf": "Dane z: {t}"
+ "asOf": "Dane z: {t}",
+ "chg": "Zmiana (dni: {n})",
+ "pw": "Siła",
+ "recruit": "Rekrutacja",
+ "join": "Dołączanie",
+ "open": "Otwarte dla wszystkich",
+ "apply": "Wymaga zgody",
+ "minF": "Minimalny piec",
+ "minP": "Minimalna siła",
+ "anyLang": "Wszystkie języki"
 }

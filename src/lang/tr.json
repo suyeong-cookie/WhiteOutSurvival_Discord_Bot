@@ -82,5 +82,14 @@
  "noBear": "Sonraki Ayı Avı saati henüz kayıtlı değil.",
  "members": "Üyeler",
  "leader": "Lider",
- "asOf": "Veri zamanı: {t}"
+ "asOf": "Veri zamanı: {t}",
+ "chg": "{n} günlük değişim",
+ "pw": "Güç",
+ "recruit": "Üye alımı",
+ "join": "Katılım",
+ "open": "Herkese açık",
+ "apply": "Onay gerekli",
+ "minF": "En düşük fırın",
+ "minP": "En düşük güç",
+ "anyLang": "Tüm diller"
 }

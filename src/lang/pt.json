@@ -82,5 +82,14 @@
  "noBear": "A próxima Caça ao Urso ainda não está registrada.",
  "members": "Membros",
  "leader": "Líder",
- "asOf": "Dados de {t}"
+ "asOf": "Dados de {t}",
+ "chg": "Mudança ({n} d)",
+ "pw": "Poder",
+ "recruit": "Recrutamento",
+ "join": "Como entrar",
+ "open": "Entrada livre",
+ "apply": "Precisa de aprovação",
+ "minF": "Fornalha mínima",
+ "minP": "Poder mínimo",
+ "anyLang": "Todos os idiomas"
 }

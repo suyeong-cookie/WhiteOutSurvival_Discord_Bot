@@ -47,7 +47,7 @@ export async function panel(env, i, now = Date.now() / 1000) {
   const body = {
     bear: async () => ({ embeds: [A.bearTimes(lang, al, A.bears(await src.terr(+kid), now).filter(b => b.aid === al.aid))] }),
     top: async () => ({ embeds: [A.topEmbed(lang, al, await src.cities(+kid) || { rows: [] })] }),
-    info: () => ({ embeds: [A.infoEmbed(lang, +kid, al)] }),
+    info: async () => ({ embeds: [A.infoEmbed(lang, +kid, al, ...await Promise.all([src.daily(+kid), src.recruit(al.aid)]))] }),
     moves: () => changesBody(env, src, lang, [+kid], now),
     svs: () => svsBody(src, lang, +kid),
   }[topic];

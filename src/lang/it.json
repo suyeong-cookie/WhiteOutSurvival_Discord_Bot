@@ -82,5 +82,14 @@
  "noBear": "La prossima caccia all’orso non è ancora registrata.",
  "members": "Membri",
  "leader": "Leader",
- "asOf": "Dati: {t}"
+ "asOf": "Dati: {t}",
+ "chg": "Variazione ({n} g)",
+ "pw": "Potenza",
+ "recruit": "Reclutamento",
+ "join": "Come entrare",
+ "open": "Ingresso libero",
+ "apply": "Serve approvazione",
+ "minF": "Fornace minima",
+ "minP": "Potenza minima",
+ "anyLang": "Tutte le lingue"
 }
