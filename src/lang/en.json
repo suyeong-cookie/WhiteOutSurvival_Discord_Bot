@@ -93,5 +93,7 @@
  "minP": "Minimum power",
  "anyLang": "All languages",
  "gift": "New gift code",
- "giftUse": "Enter your Player ID and the code at the [Gift Code Center]({url}). Rewards arrive in your in-game mail."
+ "giftUse": "Enter your Player ID and the code at the [Gift Code Center]({url}). Rewards arrive in your in-game mail.",
+ "d.gift": "See gift codes you can use now",
+ "noGift": "No active gift codes right now. New codes are posted automatically in channels with alerts on."
 }

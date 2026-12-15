@@ -93,5 +93,7 @@
  "minP": "En düşük güç",
  "anyLang": "Tüm diller",
  "gift": "Yeni hediye kodu",
- "giftUse": "[Hediye Kodu Merkezi]({url}) sayfasında Oyuncu ID’ni ve kodu gir. Ödüller oyun içi postana gelir."
+ "giftUse": "[Hediye Kodu Merkezi]({url}) sayfasında Oyuncu ID’ni ve kodu gir. Ödüller oyun içi postana gelir.",
+ "d.gift": "Şu an geçerli hediye kodlarını gör",
+ "noGift": "Şu an geçerli hediye kodu yok. Yeni kodlar, bildirimlerin açık olduğu kanallarda otomatik paylaşılır."
 }

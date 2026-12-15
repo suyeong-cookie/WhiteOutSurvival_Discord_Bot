@@ -23,6 +23,7 @@ export const COMMANDS = [
     opt(SUB, 'add', '추가', 'd.add', { options: [opt(S, 'alliance', '연맹', 'd.addAl', { required: true, autocomplete: true })] }),
     opt(SUB, 'remove', '빼기', 'd.remove', { options: [opt(S, 'alliance', '연맹', 'd.rmAl', { required: true, autocomplete: true })] })] }),
   cmd('ask', '질문', 'd.ask'),
+  cmd('giftcode', '기프트코드', 'd.gift'),
   cmd('changes', '변화', 'd.changes', { options: [state] }),
   cmd('svs', 'svs', 'd.svs', { options: [state] }),
 ];
@@ -42,11 +43,10 @@ function read(i) {
 export async function suggest(env, store, i, now = Date.now() / 1000) {
   const { sub, o } = read(i), typed = String(o.alliance || '').trim().toLowerCase(), room = await store.get('room:' + i.guild_id), lang = langOf(i.locale);
   if (sub === 'remove') return (room?.bears || []).map(([kid, aid, tag]) => ({ name: `[${tag}] #${kid}`, value: `${kid}:${aid}` }));
-  // 목록에는 보는 사람의 시간대를 쓸 수 없어서 한국어는 한국 시각, 나머지는 게임 서버 시각(UTC)으로 적는다
-  const time = at => new Date((at + (lang === 'ko' ? 9 * 3600 : 0)) * 1000).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ');
+  const time = at => new Date(at * 1000).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ');
   return (await alliances(env, room?.kids || [], now))
     .filter(a => `${a.tag} ${a.name}`.toLowerCase().includes(typed)).slice(0, 25)
-    .map(a => ({ name: `[${a.tag}] ${a.name ? a.name.trim().slice(0, 25) + ' ' : ''}· #${a.kid} · ${a.next.map(b => `${t(lang, 'trap', { n: b.trap })} ${time(b.at)}`).join(', ')}${lang === 'ko' ? '' : ' UTC'}`.slice(0, 100), value: `${a.kid}:${a.aid}` }));
+    .map(a => ({ name: `[${a.tag}] ${a.name ? a.name.trim().slice(0, 25) + ' ' : ''}· #${a.kid} · ${a.next.map(b => `${t(lang, 'trap', { n: b.trap })} ${time(b.at)}`).join(', ')} UTC`.slice(0, 100), value: `${a.kid}:${a.aid}` }));
 }
 
 async function alliances(env, kids, now) {
@@ -76,6 +76,13 @@ export async function changesBody(env, src, lang, kids, now) {
   return embeds.length ? { embeds } : say(t(lang, 'noChange', { ks: list(kids) }));
 }
 
+// 지금 쓸 수 있는 코드: 끝난 코드를 빼 주는 RSS 의 목록과, 봇이 하루 안에 새로 찾은 코드
+export async function giftBody(store, src, lang, now) {
+  const live = await src.gifts('rss').catch(() => null) || [], fresh = ((await store.get('gifts'))?.fresh || []).filter(([, at]) => now - at < 86400).map(([c]) => c);
+  const codes = [...new Map([...fresh, ...live].map(c => [c.toLowerCase(), c])).values()].sort((a, b) => live.includes(b) - live.includes(a));
+  return codes.length ? { embeds: [A.giftEmbed(lang, codes)] } : say(t(lang, 'noGift'));
+}
+
 export async function reply(env, store, i, now = Date.now() / 1000) {
   const { sub, o } = read(i), key = 'room:' + i.guild_id, room = await store.get(key), src = source(env), name = i.data.name;
   if (room) room.lang ||= 'ko'; // 언어를 고를 수 없던 때에 켠 채널
@@ -83,6 +90,7 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
   const mine = langOf(i.locale), lang = isPrivate(i) ? mine : room?.lang || mine, T = (k, v) => t(lang, k, v);
   const on = ON[mine] || '`/alerts on`', add = ADD[mine] || '`/bear add`';
 
+  if (name === 'giftcode') return giftBody(store, src, lang, now);
   if (name === 'svs') {
     const kid = o.state || room?.kids[0];
     return kid ? svsBody(src, lang, kid) : say(T('askOne', { cmd: on }));
@@ -119,10 +127,10 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
     const sent = await store.get('sent:' + i.guild_id), lines = [];
     for (const [kid, aid, tag] of room.bears) {
       const next = A.bears(await src.terr(kid), now).filter(b => b.aid === aid);
-      lines.push(`• [${tag}] #${kid}: ${next.length ? next.map(b => `${T('trap', { n: b.trap })} <t:${b.at}:f>${b.guess ? ` (${T('est')})` : ''}`).join(', ') : T('noTime')}`);
+      lines.push(`• [${tag}] #${kid}: ${next.length ? next.map(b => `${T('trap', { n: b.trap })} ${A.utc(lang, b.at)}${b.guess ? ` (${T('est')})` : ''}`).join(', ') : T('noTime')}`);
     }
     return say([`**${T('channel')}** <#${room.channel}>`, `**${T('states')}** ${list(room.kids)}`, `**${T('language')}** ${LANGS[room.lang]}`, `**${T('bears')}**`, ...(lines.length ? lines : [T('noBears')]),
-      ...(sent?.err ? ['', '⚠️ ' + T('err', { t: `<t:${sent.err.at}:f>` })] : [])].join('\n'));
+      ...(sent?.err ? ['', '⚠️ ' + T('err', { t: A.utc(lang, sent.err.at) })] : [])].join('\n'));
   }
   const text = String(o.alliance).trim();
   if (sub === 'add') {
@@ -131,7 +139,7 @@ export async function reply(env, store, i, now = Date.now() / 1000) {
     const [a] = same, rest = room.bears.filter(b => b[1] !== a.aid);
     if (rest.length >= MAX_BEARS) return say(T('max', { n: MAX_BEARS }));
     await store.put(key, { ...room, bears: [...rest, [a.kid, a.aid, a.tag]] });
-    return say(T('added', { tag: a.tag, list: a.next.map(b => `${T('trap', { n: b.trap })} <t:${b.at}:f>`).join(', ') }));
+    return say(T('added', { tag: a.tag, list: a.next.map(b => `${T('trap', { n: b.trap })} ${A.utc(lang, b.at)}`).join(', ') }));
   }
   await store.put(key, { ...room, bears: room.bears.filter(([kid, aid, tag]) => `${kid}:${aid}` !== text && tag !== text) });
   return say(T('removed'));

@@ -93,5 +93,7 @@
  "minP": "Minimalna siła",
  "anyLang": "Wszystkie języki",
  "gift": "Nowy kod podarunkowy",
- "giftUse": "Wpisz swój ID gracza i kod w [Centrum kodów podarunkowych]({url}). Nagrody przyjdą pocztą w grze."
+ "giftUse": "Wpisz swój ID gracza i kod w [Centrum kodów podarunkowych]({url}). Nagrody przyjdą pocztą w grze.",
+ "d.gift": "Pokaż aktywne kody podarunkowe",
+ "noGift": "Obecnie nie ma aktywnych kodów podarunkowych. Nowe kody pojawią się automatycznie na kanałach z włączonymi powiadomieniami."
 }

@@ -93,5 +93,7 @@
  "minP": "Potenza minima",
  "anyLang": "Tutte le lingue",
  "gift": "Nuovo codice regalo",
- "giftUse": "Inserisci il tuo ID Giocatore e il codice nel [Centro codici regalo]({url}). Le ricompense arrivano nella posta di gioco."
+ "giftUse": "Inserisci il tuo ID Giocatore e il codice nel [Centro codici regalo]({url}). Le ricompense arrivano nella posta di gioco.",
+ "d.gift": "Mostra i codici regalo attivi",
+ "noGift": "Al momento non ci sono codici regalo attivi. I nuovi codici vengono pubblicati automaticamente nei canali con gli avvisi attivi."
 }

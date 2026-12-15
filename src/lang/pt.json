@@ -93,5 +93,7 @@
  "minP": "Poder mínimo",
  "anyLang": "Todos os idiomas",
  "gift": "Novo código de presente",
- "giftUse": "Insira seu ID do Jogador e o código na [central de códigos de presente]({url}). As recompensas chegam pelo correio do jogo."
+ "giftUse": "Insira seu ID do Jogador e o código na [central de códigos de presente]({url}). As recompensas chegam pelo correio do jogo.",
+ "d.gift": "Ver os códigos de presente disponíveis",
+ "noGift": "Não há códigos de presente ativos agora. Os novos são publicados automaticamente nos canais com alertas ativados."
 }

@@ -93,5 +93,7 @@
  "minP": "Mindestmacht",
  "anyLang": "Alle Sprachen",
  "gift": "Neuer Geschenkcode",
- "giftUse": "Gib deine Spieler-ID und den Code im [Geschenkcode-Center]({url}) ein. Die Belohnungen kommen per Post im Spiel."
+ "giftUse": "Gib deine Spieler-ID und den Code im [Geschenkcode-Center]({url}) ein. Die Belohnungen kommen per Post im Spiel.",
+ "d.gift": "Aktuell gültige Geschenkcodes anzeigen",
+ "noGift": "Zurzeit gibt es keine aktiven Geschenkcodes. Neue Codes werden automatisch in Kanälen mit aktiven Meldungen gepostet."
 }

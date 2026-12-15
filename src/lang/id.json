@@ -93,5 +93,7 @@
  "minP": "Kekuatan minimum",
  "anyLang": "Semua bahasa",
  "gift": "Kode hadiah baru",
- "giftUse": "Masukkan ID Pemain dan kodenya di [Pusat Kode Hadiah]({url}). Hadiah dikirim ke surat dalam game."
+ "giftUse": "Masukkan ID Pemain dan kodenya di [Pusat Kode Hadiah]({url}). Hadiah dikirim ke surat dalam game.",
+ "d.gift": "Lihat kode hadiah yang masih berlaku",
+ "noGift": "Saat ini tidak ada kode hadiah yang aktif. Kode baru akan diposting otomatis di channel yang notifikasinya aktif."
 }

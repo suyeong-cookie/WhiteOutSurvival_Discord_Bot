@@ -158,7 +158,7 @@ test('명령어로 켜고, 연맹을 고르고, 끈다', async () => {
   assert.match(await run('alerts', 'on', { states: '3741 3730' }), /알림을 켰습니다/);
   assert.equal(w.sent[0].path, '/channels/c/messages');
   const list = await suggest(w.env, w.store, cmd('bear', 'add', { alliance: 'ev' }), NOW);
-  assert.deepEqual(list.map(x => x.value), ['3741:501']); assert.match(list[0].name, /함정 1 12\/15 13:30/);
+  assert.deepEqual(list.map(x => x.value), ['3741:501']); assert.match(list[0].name, /함정 1 12\/15 04:30/);
   assert.match(await run('bear', 'add', { alliance: '3741:501' }), /30분 전에 알립니다/);
   await run('bear', 'add', { alliance: 'EVL' }); assert.equal(w.map.get('room:g').bears.length, 1, '같은 연맹은 한 번만');
   assert.match(await run('bear', 'add', { alliance: '없는연맹' }), /목록에서 연맹을 골라/);
@@ -268,7 +268,7 @@ const ids = b => b.components.map(r => r.components.map(c => c.custom_id));
 test('질문 창: 왕국, 연맹, 궁금한 것을 답하면 바로 알려 주고 버튼으로 다른 것도 본다', async () => {
   const w = asked(), go = i => panel(w.env, i, NOW);
   let b = await go(submit(' #3741 ', '[evl]', 'bear'));
-  assert.equal(b.embeds[0].title, '🐻 [EVL] 곰 사냥 시각'); assert.match(b.embeds[0].description, new RegExp(`\\*\\*함정 1\\*\\* <t:${T('2026-12-15T04:30:00Z')}:F>`));
+  assert.equal(b.embeds[0].title, '🐻 [EVL] 곰 사냥 시각'); assert.match(b.embeds[0].description, /\*\*함정 1\*\* 2026-12-15 04:30 UTC/);
   assert.deepEqual(ids(b), [['bear', 'top', 'info', 'moves', 'svs'].map(k => `ask|ko|3741|501|${k}`), ['ask|ko|3741||again']]);
   b = await go(press('ask|ko|3741|501|top')); const lines = b.embeds[0].description.split('\n');
   assert.equal(lines.length, 12); assert.match(lines[0], /^1\\\. \*\*\u2068\\\*유저11\u2069\*\* · 1억 1,100만$/); assert.match(lines[11], /<t:\d+:R> 자료/);
@@ -360,4 +360,23 @@ test('기프트 코드 글은 어느 언어에서도 교환소 주소와 코드�
     const e = A.giftEmbed(lang, ['NinjaDay', 'Xmas2026']);
     assert.match(e.description, /```\nNinjaDay\n```\n?```\nXmas2026\n```/, lang); assert.match(e.description, /\[[^\]]+\]\(https:\/\/wos-giftcode\.centurygame\.com\/\)/, lang); assert.doesNotMatch(e.title + e.description, /[{}]/, lang);
   }
+});
+
+test('곰 사냥 시각은 어디서나 게임과 같은 UTC 로 적는다', async () => {
+  const w = world(), run = async (...a) => (await reply(w.env, w.store, cmd(...a), NOW)).content, b = A.bears(terr(), NOW);
+  await on(w, { kids: [3741] });
+  for (const text of [await run('bear', 'add', { alliance: 'EVL' }), await run('alerts', 'status')]) { assert.match(text, /함정 1 2026-12-15 04:30 UTC/); assert.doesNotMatch(text, /<t:\d+:[fF]>/); }
+  for (const lang of Object.keys(LANGS)) for (const e of [A.bearEmbed(lang, 3741, b[0]), A.bearTimes(lang, { tag: 'EVL' }, b)]) {
+    assert.match(e.description, /2026-12-15 04:30 UTC.* \(<t:\d+:R>\)/, lang); assert.doesNotMatch(e.description, /<t:\d+:[fF]>/, lang); assert.equal(e.footer, undefined);
+  }
+  for (const locale of ['ko', 'de']) assert.match((await suggest(w.env, w.store, cmd('bear', 'add', { alliance: 'ev' }, locale), NOW))[0].name, / 1 12\/15 04:30, .* UTC$/, locale);
+});
+
+test('/기프트코드: 지금 쓸 수 있는 코드를 보여 주고, 없으면 나올 때 알린다고 답한다', async () => {
+  const w = world(), run = locale => reply(w.env, w.store, cmd('giftcode', null, {}, locale), NOW);
+  w.wiki = ['OldCode1']; // 위키에는 끝난 코드도 남아 있어서, 하루 안에 새로 나온 것만 믿는다
+  assert.match((await run('ko')).content, /지금 확인된 기프트 코드가 없습니다.*자동으로/);
+  w.rss = ['Xmas2026']; await w.store.put('gifts', { seen: [], read: {}, fresh: [['NinjaDay', NOW - 3600], ['xmas2026', NOW - 60], ['Ended123', NOW - 90000]] });
+  const e = (await run('en')).embeds[0]; assert.deepEqual(e.description.match(/```\n(.+)\n```/g), ['```\nXmas2026\n```', '```\nNinjaDay\n```']);
+  w.rss = 'down'; assert.match((await run('ko')).embeds[0].description, /NinjaDay/, '한 곳이 멈춰도 답한다');
 });

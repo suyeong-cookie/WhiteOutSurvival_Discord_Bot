@@ -11,7 +11,9 @@ const ICE = 0x4aa3df, UP = 0x3fa06a, BEAR = 0xe8a23a, WAR = 0xd9363c, GIFT = 0x9
 export const day = (now, ago = 0) => new Date((now - ago * DAY) * 1000).toISOString().slice(0, 10);
 // 닉네임에 든 기호가 굵은 글씨나 링크로 바뀌지 않게 하고, 아랍어 이름이 줄 순서를 뒤집지 않게 감싼다
 export const safe = s => '⁨' + String(s ?? '').replace(/\s+/g, ' ').trim().replace(/[\\*_~`|<>[\]()#@:-]/g, '\\$&') + '⁩';
-const when = at => `<t:${at}:F> (<t:${at}:R>)`; // 보는 사람의 시간대로 바뀌어 보인다
+// 시각은 게임처럼 UTC 로 적고, 남은 시간은 디스코드가 채워 준다
+export const utc = (lang, at) => ltr(lang, new Date(at * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+const when = (lang, at) => `${utc(lang, at)} (<t:${at}:R>)`;
 
 // ── 들어온 유저, 나간 유저 ──
 // 기록 한 줄: [날짜, 영주 ID, 이름, 전투력, 상대 왕국]
@@ -72,7 +74,7 @@ export const soon = (list, now) => list.filter(b => b.at - now > 0 && b.at - now
 
 export const bearEmbed = (lang, kid, b) => ({
   title: '🐻 ' + t(lang, 'bear', { tag: b.tag, n: b.trap }), color: BEAR,
-  description: [t(lang, 'start', { t: when(b.at) }), `#${kid}`, ...(b.guess ? [t(lang, 'guess')] : [])].join('\n'),
+  description: [t(lang, 'start', { t: when(lang, b.at) }), `#${kid}`, ...(b.guess ? [t(lang, 'guess')] : [])].join('\n'),
 });
 
 // ── 새 기프트 코드 ──
@@ -109,7 +111,7 @@ export function svsEmbed(lang, kid, m, usPage, themPage) {
 // ── 질문 창의 답 ──
 export const bearTimes = (lang, al, list) => ({
   title: `🐻 [${al.tag}] ${t(lang, 'q.bear')}`, color: BEAR,
-  description: list.length ? list.map(b => `**${t(lang, 'trap', { n: b.trap })}** ${when(b.at)}${b.guess ? ` (${t(lang, 'est')})` : ''}`).join('\n') : t(lang, 'noBear'),
+  description: list.length ? list.map(b => `**${t(lang, 'trap', { n: b.trap })}** ${when(lang, b.at)}${b.guess ? ` (${t(lang, 'est')})` : ''}`).join('\n') : t(lang, 'noBear'),
 });
 
 export function topEmbed(lang, al, { at, rows }) {

@@ -93,5 +93,7 @@
  "minP": "Puissance minimale",
  "anyLang": "Toutes les langues",
  "gift": "Nouveau code cadeau",
- "giftUse": "Saisissez votre ID joueur et le code dans le [Centre Code Cadeau]({url}). Les récompenses arrivent dans votre courrier en jeu."
+ "giftUse": "Saisissez votre ID joueur et le code dans le [Centre Code Cadeau]({url}). Les récompenses arrivent dans votre courrier en jeu.",
+ "d.gift": "Voir les codes cadeaux utilisables",
+ "noGift": "Aucun code cadeau actif pour le moment. Les nouveaux codes sont publiés automatiquement dans les salons où les alertes sont activées."
 }
