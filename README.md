@@ -74,4 +74,6 @@
 
 ---
 
-예시 그림은 2026년 12월 14일과 15일 데이터로 그렸습니다. 데이터는 [화이트아웃 왕국 현황](https://suyeong-cookie.github.io/WhiteOutSurvival_User_Status/)과 [whiteoutstats.com](https://whiteoutstats.com/)에서 가져옵니다. 팬이 만든 비공식 봇이며 게임 회사와 관련이 없습니다.
+문의: [didtndud2000@naver.com](mailto:didtndud2000@naver.com)
+
+데이터 출처: [api.whiteoutstats.com](https://api.whiteoutstats.com/). 게임사와 관련 없는 비공식 유저 프로젝트이며, 게임 이미지의 권리는 Century Games에 있습니다.
